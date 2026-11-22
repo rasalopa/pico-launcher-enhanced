@@ -145,8 +145,8 @@ typedef enum
 ///        \see magic is \see PLOAD_ENHANCED_MAGIC.
 /// @note  On a DSi or 3DS the arm7 can enter at the first byte of picoLoader7.bin and
 ///        run the header as code with Z clear and C set, so every word before the
-///        entry point needs a condition that fails there: EQ for the flags as built
-///        (top four bits 0) and CC for the magic.
+///        entry point needs a condition that fails there: EQ for the flags and the
+///        exit combo word as built (top four bits 0) and CC for the magic.
 typedef struct
 {
     /// @brief Always \see PLOAD_ENHANCED_MAGIC (read-only).
@@ -154,6 +154,16 @@ typedef struct
 
     /// @brief The flags, see \see PicoLoaderEnhancedFlags.
     u32 flags;
+
+    /// @brief The keys held for the in-game exit, bits as in REG_KEYINPUT: Select 2, Start 3,
+    ///        Right 4, Left 5, Up 6, Down 7, R 8 and L 9. At least three keys with Start or
+    ///        Select, and not Left with Right, Up with Down, or L, R, Start and Select together.
+    ///        0, or keys that break these rules, give L+R+Right+Select. Builds from before this
+    ///        field have code here, so only write it when \see entryPoint is past it.
+    u16 exitComboKeys;
+
+    /// @brief Reserved, leave at 0.
+    u16 reserved;
 } pload_header7_enhanced_t;
 
 /// @brief Struct representing the header of picoLoader7.bin.

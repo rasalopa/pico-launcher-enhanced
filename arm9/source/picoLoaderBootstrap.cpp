@@ -29,6 +29,7 @@ static PicoLoaderBootDrive sBootDrive;
 static const pload_cheats_t* sCheatData = nullptr;
 static PicoLoaderGameLanguage sGameLanguage = PLOAD_GAME_LANGUAGE_AUTO;
 static bool sCountPlayTime = false;
+static u16 sExitComboKeys = 0;
 static u32 sPlayFrames = 0;
 
 pload_params_t* pload_getLoadParams()
@@ -59,6 +60,11 @@ void pload_setGameLanguage(PicoLoaderGameLanguage gameLanguage)
 void pload_setCountPlayTime(bool countPlayTime)
 {
     sCountPlayTime = countPlayTime;
+}
+
+void pload_setExitComboKeys(u16 exitComboKeys)
+{
+    sExitComboKeys = exitComboKeys;
 }
 
 void pload_setPlayFramesArgument(const char* argument)
@@ -154,6 +160,10 @@ void pload_start()
     if (header->enhanced.magic == PLOAD_ENHANCED_MAGIC)
     {
         header->enhanced.flags = sCountPlayTime ? PLOAD_ENHANCED_FLAG_COUNT_PLAY_TIME : 0;
+        // builds from before the exit combo have their code there; 16-bit store, as
+        // byte writes to vram are lost
+        if ((u32)header->entryPoint >= 0x06000000 + sizeof(pload_header7_t))
+            header->enhanced.exitComboKeys = sExitComboKeys;
     }
     mem_setVramCMapping(MEM_VRAM_C_ARM7_00000);
     mem_setVramDMapping(MEM_VRAM_D_ARM7_20000);

@@ -931,6 +931,7 @@ void RomBrowserController::BeginLaunch()
         gameDataChanged = true;
     }
     pload_setCountPlayTime(_appSettingsService->GetAppSettings().launchTracking);
+    pload_setExitComboKeys(_appSettingsService->GetAppSettings().exitComboKeys);
     if (gameDataChanged)
         _gameDataService->SaveAsync(_ioTaskQueue);
     _ioTaskQueue->Enqueue([this] (const vu8& cancelRequested)
