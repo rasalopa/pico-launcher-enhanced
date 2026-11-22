@@ -115,6 +115,11 @@ The languages on offer are the ones of the game's region, taken from the last le
 
 Language is faded and does nothing when the launcher can't read the game's code, and with a Pico Loader that can't set a game's language: the official Pico Loader v1.7.1 and earlier, and Pico Loader Enhanced v1.0.1 and earlier.
 
+## In-game exit keys
+With the optional Pico Loader Enhanced, holding L + R + Right + Select for a moment in a DS game goes back to the launcher. Other keys can be set with `exitCombo` in `settings.json` (see [Usage.md](/docs/Usage.md#settings)), for example `"exitCombo": "L+R+Start+Down"`. The names are L, R, Start, Select, Up, Down, Left and Right, joined by `+` in any order.
+
+The combo needs at least three keys, with Start or Select among them. Left with Right and Up with Down can't be held together on the d-pad, and L + R + Start + Select resets many games before the exit is held long enough, so those are not taken, and neither are A, B, X and Y. A combo the loader doesn't take, or a name it doesn't know, gives L + R + Right + Select. Holding the combo for about three quarters of a second leaves the game and loses what wasn't saved, so pick keys the game doesn't keep held. It needs a Pico Loader Enhanced newer than v1.0.1.
+
 ## Cheats
 The cheat list wraps around at both ends: pressing up on the first entry jumps to the last
 one, and pressing down on the last entry comes back to the first, so the bottom of a long

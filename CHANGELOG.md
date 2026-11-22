@@ -16,6 +16,12 @@
   shows that name in place of Main save or Save N. Both are `saves` in `gamedata.json`, and the
   dates stay as they were while launch tracking is off. Going back to v1.11.0 or earlier deletes
   `saves` from `gamedata.json` the first time it saves.
+- The keys of the in-game exit can be changed with `exitCombo` in `settings.json`, like
+  `"exitCombo": "L+R+Start+Down"`. They can be L, R, Start, Select and the d-pad, at least three
+  of them with Start or Select; a combo the loader doesn't take, or a misspelled one, gives
+  L+R+Right+Select. It needs a Pico Loader Enhanced newer than v1.0.1. Going back to v1.11.0 or
+  earlier, or to the official launcher, deletes `exitCombo` from `settings.json` the first time
+  it saves. Smealm proposed it (#51).
 
 #### Changed
 - Play time is measured now, with Pico Loader Enhanced: the loader counts the frames a DS game
