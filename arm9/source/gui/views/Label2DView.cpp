@@ -36,11 +36,13 @@ void Label2DView::Draw(GraphicsContext& graphicsContext)
     u32 vCellCount = _actualHeight >> 4;
     u32 cellCount = hCellCount * vCellCount;
     auto oams = graphicsContext.GetOamManager().AllocOams(cellCount);
+    // a new text's tiles go up in the vblank that shows these oams, so it is placed by its own width
+    int stringWidth = _tileBufferUpdated ? _newStringWidth : _stringWidth;
     int xOffset = _position.x;
     if (_hAlign == Alignment::Center)
-        xOffset += ((int)_width - (int)_stringWidth) / 2;
+        xOffset += ((int)_width - stringWidth) / 2;
     else if (_hAlign == Alignment::End)
-        xOffset += (int)_width - (int)_stringWidth;
+        xOffset += (int)_width - stringWidth;
     u32 paletteRow = graphicsContext.GetPaletteManager().AllocRow(
         GradientPalette(_backgroundColor, _foregroundColor), _position.y, _position.y + _height);
     u32 i = 0;
