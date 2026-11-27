@@ -1,11 +1,10 @@
 #pragma once
 #include "../IRomBrowserController.h"
 
-/// @brief View model for the menu the app bar's "more" button opens. Every
-///        entry forwards to the controller: the panels replace the sheet with
-///        their own, and a filter closes it through the display mode change
-///        it fires (see the Menu state in RomBrowserStateMachine), New save
-///        launches the highlighted game, and Language moves it to its next language.
+/// @brief View model for the menu the app bar's "more" button opens. The panels
+///        replace the sheet with their own, New save launches the highlighted game,
+///        and Language moves it to its next language. The filters only change here,
+///        and Close applies them.
 class MenuViewModel
 {
 public:
@@ -16,7 +15,9 @@ public:
         , _isDsGame(romBrowserController->SelectedHasSaveSlots())
         , _newSaveSlot(_isDsGame ? romBrowserController->FindNewSaveSlotOfSelected() : 0)
         , _gameLanguageMask(_isDsGame ? romBrowserController->GetGameLanguageMaskOfSelected() : 0)
-        , _gameLanguage(_isDsGame ? romBrowserController->GetGameLanguageOfSelected() : PLOAD_GAME_LANGUAGE_AUTO) { }
+        , _gameLanguage(_isDsGame ? romBrowserController->GetGameLanguageOfSelected() : PLOAD_GAME_LANGUAGE_AUTO)
+        , _favoritesFilter(romBrowserController->IsFavoritesFilterEnabled())
+        , _completedFilter(romBrowserController->GetCompletedFilter()) { }
 
     /// @brief Whether the highlighted entry is a DS game: only then are New save and Language
     ///        in the menu.
@@ -51,14 +52,30 @@ public:
     void ShowStatistics() { _romBrowserController->ShowStatistics(); }
     bool CanDeleteSelected() const { return _romBrowserController->CanDeleteSelected(); }
     void RequestDeleteSelected() { _romBrowserController->RequestDeleteSelected(); }
-    void ToggleFavoritesFilter() { _romBrowserController->ToggleFavoritesFilter(); }
-    bool IsFavoritesFilterEnabled() const { return _romBrowserController->IsFavoritesFilterEnabled(); }
-    void ToggleCompletedFilter() { _romBrowserController->ToggleCompletedFilter(); }
-    bool IsCompletedFilterEnabled() const { return _romBrowserController->IsCompletedFilterEnabled(); }
+    void ToggleFavoritesFilter() { _favoritesFilter = !_favoritesFilter; }
+    bool IsFavoritesFilterEnabled() const { return _favoritesFilter; }
+    /// @brief Moves the completed filter from All to Hidden to Only and back to All.
+    void PickNextCompletedFilter()
+    {
+        _completedFilter = _completedFilter == CompletedFilter::All ? CompletedFilter::Hidden
+            : _completedFilter == CompletedFilter::Hidden ? CompletedFilter::Only
+            : CompletedFilter::All;
+    }
+    CompletedFilter GetCompletedFilter() const { return _completedFilter; }
 
     void ShowAbout() { _romBrowserController->ShowAbout(); }
 
-    void Close() { _romBrowserController->HideMenu(); }
+    /// @brief Applies the filters when they changed, which rebuilds the browser's list and
+    ///        closes the menu too. Applying them while it is open could move the highlight
+    ///        to another game. Leaving through another entry drops the change.
+    void Close()
+    {
+        if (_favoritesFilter != _romBrowserController->IsFavoritesFilterEnabled()
+            || _completedFilter != _romBrowserController->GetCompletedFilter())
+            _romBrowserController->SetFilters(_favoritesFilter, _completedFilter);
+        else
+            _romBrowserController->HideMenu();
+    }
 
 private:
     IRomBrowserController* _romBrowserController;
@@ -67,4 +84,6 @@ private:
     /// @brief Bit N for PicoLoaderGameLanguage N.
     u32 _gameLanguageMask;
     PicoLoaderGameLanguage _gameLanguage;
+    bool _favoritesFilter;
+    CompletedFilter _completedFilter;
 };

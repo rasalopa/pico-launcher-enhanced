@@ -51,6 +51,9 @@
 #define NAME_DY             4
 #define STATE_WIDTH         34
 #define STATE_DY            7
+// "Hidden", the completed filter's longest state, takes 27 px and leaves the
+// name 54, of which "Completed" takes 52.
+#define SHORT_STATE_WIDTH   28
 
 // In the save picker's entries, which have no icon: "16/11" takes 19 of the 24 px,
 // leaving the name 76, about 14 characters.
@@ -80,8 +83,14 @@ static constexpr MenuEntry kEntries[] =
     { "New save", 2, 0 },
     { "Language", 2, 1 },
     { "Only favorites", 3, 0 },
-    { "Only completed", 3, 1 }
+    { "Completed", 3, 1 }
 };
+
+static const char* GetCompletedFilterName(CompletedFilter completedFilter)
+{
+    return completedFilter == CompletedFilter::Hidden ? "Hidden"
+        : completedFilter == CompletedFilter::Only ? "Only" : "All";
+}
 
 // By PicoLoaderGameLanguage, from Japanese to Korean.
 static constexpr const char* kGameLanguageNames[] =
@@ -97,7 +106,8 @@ MenuItemView::MenuItemView(IMenuItemHost* sheet, int index, int width, const cha
     const MaterialColorScheme* materialColorScheme, const IFontRepository* fontRepository, Layout layout)
     : _sheet(sheet), _index(index), _width(width)
     , _nameX(layout == Layout::SavePicker ? SAVE_PICKER_NAME_DX : NAME_DX)
-    , _stateWidth(layout == Layout::SavePicker ? DATE_WIDTH : STATE_WIDTH)
+    , _stateWidth(layout == Layout::SavePicker ? DATE_WIDTH
+        : layout == Layout::MenuShortState ? SHORT_STATE_WIDTH : STATE_WIDTH)
     , _activeColor(activeColor), _materialColorScheme(materialColorScheme)
 {
     int nameWidth = width - _nameX - 4 - (stateText ? _stateWidth : 0);
@@ -249,10 +259,12 @@ MenuBottomSheetView::MenuBottomSheetView(SharedPtr<MenuViewModel> viewModel,
     for (int i = 0; i < ITEM_COUNT; i++)
     {
         const char* stateText = i == ITEM_NEW_SAVE && newSaveSlot != 0 ? newSaveText
-            : i == ITEM_LANGUAGE ? GetGameLanguageName(_viewModel->GetGameLanguage()) : nullptr;
+            : i == ITEM_LANGUAGE ? GetGameLanguageName(_viewModel->GetGameLanguage())
+            : i == ITEM_COMPLETED_FILTER ? GetCompletedFilterName(_viewModel->GetCompletedFilter()) : nullptr;
         _items[i] = MenuItemView::CreateShared(this, i, CELL_WIDTH,
             kEntries[i].name, stateText, i == ITEM_COMPLETED_FILTER ? kCompletedGreen : kFavoriteRed,
-            materialColorScheme, fontRepository);
+            materialColorScheme, fontRepository,
+            i == ITEM_COMPLETED_FILTER ? MenuItemView::Layout::MenuShortState : MenuItemView::Layout::Menu);
         if (IsShown(i))
             AddChildTail(_items[i].GetPointer());
     }
@@ -322,7 +334,7 @@ void MenuBottomSheetView::Update()
     }
     _items[ITEM_DELETE]->SetEnabled(_viewModel->CanDeleteSelected());
     _items[ITEM_FAVORITES_FILTER]->SetActive(_viewModel->IsFavoritesFilterEnabled());
-    _items[ITEM_COMPLETED_FILTER]->SetActive(_viewModel->IsCompletedFilterEnabled());
+    _items[ITEM_COMPLETED_FILTER]->SetActive(_viewModel->GetCompletedFilter() != CompletedFilter::All);
     BottomSheetView::Update();
 }
 
@@ -425,10 +437,12 @@ void MenuBottomSheetView::Activate(int index)
             _items[ITEM_LANGUAGE]->SetStateText(GetGameLanguageName(_viewModel->GetGameLanguage()));
             break;
         case ITEM_FAVORITES_FILTER:
+            // the filters apply when the menu closes, see MenuViewModel::Close
             _viewModel->ToggleFavoritesFilter();
             break;
         case ITEM_COMPLETED_FILTER:
-            _viewModel->ToggleCompletedFilter();
+            _viewModel->PickNextCompletedFilter();
+            _items[ITEM_COMPLETED_FILTER]->SetStateText(GetCompletedFilterName(_viewModel->GetCompletedFilter()));
             break;
     }
 }

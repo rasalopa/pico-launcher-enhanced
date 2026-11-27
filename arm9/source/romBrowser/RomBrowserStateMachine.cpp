@@ -30,8 +30,9 @@ bool RomBrowserStateMachine::FireDirect(RomBrowserStateTrigger trigger)
         .In(RomBrowserState::SavePicker)
             .Trigger(RomBrowserStateTrigger::HideSavePicker).GoesTo(RomBrowserState::Browser)
             .Trigger(RomBrowserStateTrigger::Launch).GoesTo(RomBrowserState::Launching)
-        // The menu hands over to whatever is picked from it. A filter toggle
-        // fires ChangeDisplayMode, which from here also means "and close the menu".
+        // The menu hands over to whatever is picked from it. Closing it with a
+        // filter changed fires ChangeDisplayMode, which from here also means "and
+        // close the menu".
         // New save launches the highlighted game straight from it.
         .In(RomBrowserState::Menu)
             .Trigger(RomBrowserStateTrigger::HideMenu).GoesTo(RomBrowserState::Browser)

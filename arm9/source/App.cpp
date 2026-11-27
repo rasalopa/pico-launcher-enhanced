@@ -481,7 +481,7 @@ void App::HandleTrigger(RomBrowserStateTrigger trigger, RomBrowserState newState
         }
         case RomBrowserStateTrigger::ChangeDisplayMode:
         {
-            // a filter toggled from the menu: the browser rebuilds and the
+            // a filter changed in the menu: the browser rebuilds and the
             // menu's sheet goes, in that order (see Update)
             CloseSheetIfLeavingMenu();
             _changeDisplayMode = true;

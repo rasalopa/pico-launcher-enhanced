@@ -2,6 +2,7 @@
 #include "core/SharedPtr.h"
 #include "services/settings/AppSettings.h"
 #include "picoLoader7.h"
+#include "CompletedFilter.h"
 
 class SdFolder;
 class RomBrowserStateMachine;
@@ -49,10 +50,11 @@ public:
     virtual void SetGameLanguageOfSelected(PicoLoaderGameLanguage gameLanguage) = 0;
     virtual void ToggleFavorite(const FileInfo& fileInfo, const char* gameCode = nullptr) = 0;
     virtual void ToggleCompleted(const FileInfo& fileInfo, const char* gameCode = nullptr) = 0;
-    virtual void ToggleFavoritesFilter() = 0;
+    /// @brief Sets both filters and rebuilds the browser's list, which from the menu
+    ///        closes it too.
+    virtual void SetFilters(bool favoritesOnly, CompletedFilter completedFilter) = 0;
     virtual bool IsFavoritesFilterEnabled() const = 0;
-    virtual void ToggleCompletedFilter() = 0;
-    virtual bool IsCompletedFilterEnabled() const = 0;
+    virtual CompletedFilter GetCompletedFilter() const = 0;
     virtual void ShowGameInfo(const FileInfo& fileInfo) = 0;
     virtual void HideGameInfo() = 0;
     virtual void ShowDisplaySettings() = 0;

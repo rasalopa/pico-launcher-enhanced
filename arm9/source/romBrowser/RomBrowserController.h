@@ -38,10 +38,9 @@ public:
     void SetGameLanguageOfSelected(PicoLoaderGameLanguage gameLanguage) override;
     void ToggleFavorite(const FileInfo& fileInfo, const char* gameCode) override;
     void ToggleCompleted(const FileInfo& fileInfo, const char* gameCode) override;
-    void ToggleFavoritesFilter() override;
+    void SetFilters(bool favoritesOnly, CompletedFilter completedFilter) override;
     bool IsFavoritesFilterEnabled() const override { return _favoritesFilter; }
-    void ToggleCompletedFilter() override;
-    bool IsCompletedFilterEnabled() const override { return _completedFilter; }
+    CompletedFilter GetCompletedFilter() const override { return _completedFilter; }
     void ShowGameInfo(const FileInfo& fileInfo) override;
     void HideGameInfo() override;
     void ShowDisplaySettings() override;
@@ -141,7 +140,7 @@ private:
     TaskQueueBase* _ioTaskQueue;
     TaskQueueBase* _bgTaskQueue;
     bool _favoritesFilter = false;
-    bool _completedFilter = false;
+    CompletedFilter _completedFilter = CompletedFilter::All;
     bool _bigStepJumpPending = false;
     TCHAR _triggerGameCode[8];
 

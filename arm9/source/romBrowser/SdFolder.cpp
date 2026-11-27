@@ -41,11 +41,12 @@ std::unique_ptr<const FileInfo*[]> SdFolder::FilterAndSort(
             if (!entry || !entry->favorite)
                 continue;
         }
-        if (filterSortParams.completedOnly && filterSortParams.gameDataService &&
+        if (filterSortParams.completedFilter != CompletedFilter::All && filterSortParams.gameDataService &&
             classification != FileTypeClassification::Folder)
         {
             const auto* entry = filterSortParams.gameDataService->GetEntry(file->GetFileName());
-            if (!entry || !entry->completed)
+            bool completed = entry && entry->completed;
+            if (completed != (filterSortParams.completedFilter == CompletedFilter::Only))
                 continue;
         }
         if (filterSortParams.hideEmptyFolders &&

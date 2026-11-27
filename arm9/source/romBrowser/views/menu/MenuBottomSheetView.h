@@ -20,8 +20,9 @@ protected:
     ~IMenuItemHost() = default;
 };
 
-/// @brief One entry of the menu: an icon, its name and, for New save and Language, the
-///        save it would start or the language the game starts in. A tap or A runs it; the
+/// @brief One entry of the menu: an icon, its name and, for New save, Language and
+///        Completed, the save it would start, the language the game starts in or what
+///        the completed filter does. A tap or A runs it; the
 ///        sheet decides what that means. The save picker lists its saves with these too,
 ///        without an icon and with the date each save was last started on.
 class MenuItemView : public ViewContainer
@@ -32,11 +33,13 @@ public:
     static constexpr int HEIGHT = 24;
 
     /// @brief The menu's entries have an icon before the name and room for a
-    ///        language at the end. The save picker's have no icon, so the name
+    ///        language at the end. The completed filter's states are shorter, which
+    ///        leaves its name more room. The save picker's have no icon, so the name
     ///        starts at the left, and a date at the end, which is narrower.
     enum class Layout
     {
         Menu,
+        MenuShortState,
         SavePicker
     };
 
@@ -77,8 +80,8 @@ private:
     Rgb<8, 8, 8> _activeColor;
     const MaterialColorScheme* _materialColorScheme;
     SharedPtr<Label2DView> _nameLabel;
-    /// Small gray text at the end of the item: in the menu only New save and Language
-    /// have one, in the save picker the saves with a date.
+    /// Small gray text at the end of the item: in the menu only New save, Language and
+    /// Completed have one, in the save picker the saves with a date.
     SharedPtr<Label2DView> _stateLabel;
     u32 _iconVramOffset = 0;
     u32 _selectorVramOffset = 0;
@@ -101,8 +104,8 @@ private:
 /// Recently played, favorites, statistics and delete in two columns, then New save,
 /// which names the save it would start, next to Language, which names the language
 /// the game starts in, then the two filters, in their color while on. Picking a
-/// panel replaces this sheet with it; a filter closes the sheet through the display
-/// mode change it triggers; New save launches the highlighted game; Language moves
+/// panel replaces this sheet with it; a filter changes and the sheet stays, to apply
+/// it when the sheet closes; New save launches the highlighted game; Language moves
 /// it to its next language and the sheet stays. Delete is faded while a folder is
 /// highlighted. New save and Language are only there for a DS game, the filters
 /// moving up into their row otherwise. New save is faded when all its saves are
