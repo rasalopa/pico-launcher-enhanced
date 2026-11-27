@@ -32,6 +32,11 @@
   counted, the clock until the next launcher boot, stays in `gamedata.json` as `playMinutes` and
   is no longer shown. Going back to v1.11.0 or earlier deletes `playSeconds` from `gamedata.json`
   the first time it saves.
+- Only completed in the menu is now Completed, with three states it names at its end: All, Hidden,
+  which leaves completed games out, and Only, which shows only them. Ema-00v asked for it (#48).
+- The two filters in the menu no longer close it. A tap changes the filter, and the browser
+  follows when the menu closes with B or a tap outside it. Picking another entry, such as
+  Statistics, leaves the filters as they were.
 
 #### Fixed
 - Titles in the file list could come out blank, repeated, mixed up or from the folder just left
