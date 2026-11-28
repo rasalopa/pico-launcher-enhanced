@@ -16,7 +16,7 @@ A feature fork of [Pico Launcher](https://github.com/LNH-team/pico-launcher) by 
 
 Everything upstream Pico Launcher offers (display modes, [custom icons, banners & covers](docs/Customization.md) for games *and folders*, [themes](docs/Themes.md), [cheats](docs/Cheats.md), [file associations](docs/FileAssociations.md); see [Usage](docs/Usage.md)), plus:
 
-- **Go back to the launcher from inside a game** (optional): with Pico Loader Enhanced, the second zip in the release, hold L + R + Right + Select for a moment in a DS game; see [Installation](#optional-the-in-game-exit)
+- **Go back to the launcher from inside a game** (optional): with Pico Loader Enhanced, the second zip in the release, hold L + R + Right + Select for a moment in a DS game, or the keys you set as `exitCombo` in `settings.json`; see [Installation](#optional-the-in-game-exit)
 - **A menu instead of a row of icons**: the app bar keeps back and display settings and gains a three-dot button; recently played, favorites, statistics, deletion, a new save for the highlighted DS game and the two filters live in the sheet it opens, each with its name
 - **About sheet**: from the menu's title row: who made what, the exact build and the repository it came from, and a cheat sheet of the controls that have no button
 - **Jump by initial**: press L or R to jump to the next initial letter in a folder sorted by name; the letter you land on shows for a moment at the bottom of the touch screen
@@ -24,7 +24,7 @@ Everything upstream Pico Launcher offers (display modes, [custom icons, banners 
 - **Random game launch** with SELECT + A
 - **Favorites**: press X on a game; a heart shows on the top screen
 - **Completed games**: hold X on a game; a green check shows on the top screen
-- **Favorites and completed filters**: Only favorites and Only completed in the menu, red or green while on
+- **Favorites and completed filters** in the menu: Only favorites, and Completed, which hides completed games or shows only them; red or green while on, applied when the menu closes
 - **Favorites panel**: every favorite across all folders, from the menu; tapping one jumps to it
 - **Recently played panel**: from the menu; tapping an entry jumps to the game
 - **Statistics panel**: totals, most-played games and the launcher version, from the menu
@@ -35,7 +35,8 @@ Everything upstream Pico Launcher offers (display modes, [custom icons, banners 
 - **ROMs run by an emulator count as games**: GB, SNES or any ROM opened through a file association can be marked, deleted and picked at random; see [FileAssociations.md](docs/FileAssociations.md)
 - **Theme deletion**: from the theme selector, with confirmation; the theme in use and the two that come with the launcher are kept
 - **A saves folder**: set `"saveLocation": "saves"` in `settings.json` and DS saves live in a `saves` folder next to the games, the layout TWiLight Menu++ uses, so both launchers can share one card; see [Usage.md](docs/Usage.md#settings)
-- **Save slots**: up to nine extra saves per DS game, `.sav1` to `.sav9` as TWiLight Menu++ names them; A on a game that has any lets you pick the one to play, and New save in the menu starts the game on a new one; see [Save slots](docs/Enhanced.md#save-slots)
+- **Save slots** for DS games: up to nine extra saves per game, `.sav1` to `.sav9` as TWiLight Menu++ names them; A on a game that has any lets you pick the one to play, with the day each was last played and the name given in PicoDex, and New save in the menu starts the game on a new one; see [Save slots](docs/Enhanced.md#save-slots)
+- **Language per game** with Pico Loader Enhanced: Language in the menu starts the highlighted DS game in another language of its region; see [Game language](docs/Enhanced.md#game-language)
 - **Brightness control**: set the DS Lite's backlight level from display settings
 - **Hide empty folders**: optional; folders with nothing playable inside are left out of the listing
 - **Cheats list that reads better**: the list wraps around at both ends, and X turns every cheat off at once
@@ -60,7 +61,7 @@ On another flashcart, like an R4 or a DSTT, the steps are the same when the card
 
 ### Optional: the in-game exit
 
-The release also has a second zip, Pico Loader Enhanced: a version of Pico Loader that lets you go back to the launcher from inside a DS game by holding L + R + Right + Select for a moment. To use it, copy its `picoLoader7.bin` and `picoLoader9.bin` into `/_pico/`, over the official ones. It is optional, the launcher works the same with the official loader. It is the DSpico build, so on another flashcart keep the loader made for that card. Which games get the exit, and the known issues, are in the [release notes](../../releases/latest).
+The release also has a second zip, Pico Loader Enhanced: a version of Pico Loader that lets you go back to the launcher from inside a DS game by holding L + R + Right + Select for a moment. To use it, copy its `picoLoader7.bin` and `picoLoader9.bin` into `/_pico/`, over the official ones. It is optional: without it the launcher works as before, but play time, the language per game and your own exit keys stay off. It is the DSpico build, so on another flashcart keep the loader made for that card. Which games get the exit, and the known issues, are in the [release notes](../../releases/latest).
 
 ## Building from source
 We recommend using WSL (Windows Subsystem for Linux), or MSYS2 to compile this repository.
