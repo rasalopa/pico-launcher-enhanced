@@ -2,7 +2,7 @@
 
 ## Enhanced fork
 
-### [Unreleased]
+### [enhanced-v1.12.0]
 
 #### Added
 - A DS game can start in a language other than the console's. Language in the menu, next to New
