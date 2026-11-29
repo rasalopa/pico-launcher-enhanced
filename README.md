@@ -153,3 +153,5 @@ Pico Launcher Enhanced:
 - [@rasalopa](https://github.com/rasalopa), who keeps the fork
 - [@marlooonxdd](https://github.com/marlooonxdd): sleep when the lid closes ([#23](https://github.com/rasalopa/pico-launcher-enhanced/pull/23)) and a fix in the selector of the icon buttons ([#24](https://github.com/rasalopa/pico-launcher-enhanced/pull/24))
 - [@BigBrainAFK](https://github.com/BigBrainAFK): save slots for DS games ([#32](https://github.com/rasalopa/pico-launcher-enhanced/pull/32))
+- [@cgimenes](https://github.com/cgimenes): found the causes of blank and mixed up titles and of folders disappearing ([#40](https://github.com/rasalopa/pico-launcher-enhanced/pull/40), [#42](https://github.com/rasalopa/pico-launcher-enhanced/pull/42)), and of display settings opening on the wrong layout ([#43](https://github.com/rasalopa/pico-launcher-enhanced/pull/43))
+- [@Smealm](https://github.com/Smealm): proposed the in-game exit keys ([#51](https://github.com/rasalopa/pico-launcher-enhanced/pull/51))
