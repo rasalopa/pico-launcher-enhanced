@@ -2,7 +2,7 @@
 
 Everything Pico Launcher Enhanced adds or changes on top of [upstream Pico Launcher](https://github.com/LNH-team/pico-launcher), one entry per feature, so each can be looked at on its own, though some build on others (the toast, the panels, the delete sheet, the game data file). Each entry says what it does, which commits make it up, whether upstream has an issue or a pull request about the same thing, and which upstream files it touches, which is where a merge can conflict.
 
-This page is up to date with v1.11.0, against upstream `develop` at `dc64a34`. The fork is not behind upstream: it merged upstream's latest commit, `dc64a34`, in `8f7d705`, so everything listed here is a change upstream does not have. Documentation files are left out of the file lists.
+This page is up to date with v1.12.0, against upstream `develop` at `dc64a34`. The fork is not behind upstream: it merged upstream's latest commit, `dc64a34`, in `8f7d705`, so everything listed here is a change upstream does not have. Documentation files are left out of the file lists.
 
 ## Browsing
 
@@ -244,19 +244,24 @@ New files:
 
 ### Completed games
 
-Hold X for about half a second on a DS or GBA game (homebrew included; later widened to ROMs opened through any other file association, except a fixed list of text, picture, video and music extensions) to mark it as completed, shown as a green check above its icon next to the heart. Only completed in the menu filters the folder's games to completed ones, with subfolders still listed, and the statistics panel counts them.
+Hold X for about half a second on a DS or GBA game (homebrew included; later widened to ROMs opened through any other file association, except a fixed list of text, picture, video and music extensions) to mark it as completed, shown as a green check above its icon next to the heart. Completed in the menu filters the folder's games in three states: All, Hidden, which leaves completed games out, and Only, which shows only them; subfolders stay listed. The statistics panel counts completed games.
 
-- **Commits:** `6fd8022`
+- **Commits:** `6fd8022`, `24a3cfb`, `f03a500`, `2932813`
 - **Upstream:** None found.
 - **Settings and data:** `completed` in `gamedata.json`, stored only when true.
+- **Fork issues:** [#48](https://github.com/rasalopa/pico-launcher-enhanced/issues/48)
+- **Notes:** `2932813` changes upstream's `Label2DView`: a label whose text changes is placed by the width of the new text, so Hidden no longer comes in from the right for a frame after All.
 
-<details><summary>Files: 17 upstream, 8 new</summary>
+<details><summary>Files: 20 upstream, 12 new</summary>
 
 Upstream files touched:
 
+- `arm9/source/App.cpp`
+- `arm9/source/gui/views/Label2DView.cpp`
 - `arm9/source/romBrowser/IRomBrowserController.h`
 - `arm9/source/romBrowser/RomBrowserController.cpp`
 - `arm9/source/romBrowser/RomBrowserController.h`
+- `arm9/source/romBrowser/RomBrowserStateMachine.cpp`
 - `arm9/source/romBrowser/SdFolder.cpp`
 - `arm9/source/romBrowser/SdFolderFilterSortParams.h`
 - `arm9/source/romBrowser/viewModels/IRomBrowserItemViewModel.h`
@@ -276,7 +281,11 @@ New files:
 
 - `arm9/gfx/checkIcon.grit`
 - `arm9/gfx/checkIcon.png`
+- `arm9/source/romBrowser/CompletedFilter.h`
+- `arm9/source/romBrowser/viewModels/MenuViewModel.h`
 - `arm9/source/romBrowser/viewModels/StatisticsViewModel.h`
+- `arm9/source/romBrowser/views/menu/MenuBottomSheetView.cpp`
+- `arm9/source/romBrowser/views/menu/MenuBottomSheetView.h`
 - `arm9/source/romBrowser/views/statistics/StatisticsBottomSheetView.cpp`
 - `arm9/source/services/gamedata/GameDataEntry.h`
 - `arm9/source/services/gamedata/IGameDataService.h`
@@ -416,26 +425,36 @@ New files:
 
 Every launch is recorded: launch count, last played date and the play time Pico Loader Enhanced measures, which feed the recently played list, the statistics panel and the star. With `"launchTracking": false` in `settings.json` nothing new is recorded, while earlier records, favorites and completed marks stay.
 
-- **Commits:** `c61d1f6`, `0b65c7e`
-- **Upstream:** [PR #37](https://github.com/LNH-team/pico-launcher/pull/37) has similar work: it records a launch count and the last launch date per game, in its own file.
+- **Commits:** `c61d1f6`, `0b65c7e`, `b6abd84`, `ec271a1`, `10cec06`
+- **Upstream:** [PR #37](https://github.com/LNH-team/pico-launcher/pull/37) has similar work: it records a launch count and the last launch date per game, in its own file. Upstream Pico Loader has no in-game exit, so play time needs Pico Loader Enhanced.
 - **Settings and data:** `launchCount`, `lastPlayed`, `playSeconds`, `playMinutes` (from earlier versions) and the session keys in `gamedata.json`; `launchTracking` in `settings.json` (on by default).
 - **Fork issues:** [#9](https://github.com/rasalopa/pico-launcher-enhanced/issues/9)
-- **Notes:** The launch count and last played date came earlier, with `7e516f5` under Favorites; these commits add play time and the setting. Play time is the frames the game itself counts, which Pico Loader Enhanced passes to the launcher after the in-game exit, kept in `playSeconds`; a session that ends with the console switched off adds nothing. Earlier versions timed a session until the next launcher boot; those minutes stay in `playMinutes` and are not shown. The statistics panel shows it per game and in total, and the favorites panel per game.
+- **Notes:** The launch count and last played date came earlier, with `7e516f5` under Favorites; these commits add play time and the setting. Play time is the frames the game itself counts, which Pico Loader Enhanced passes to the launcher after the in-game exit, kept in `playSeconds`; a session that ends with the console switched off adds nothing. Earlier versions timed a session until the next launcher boot; those minutes stay in `playMinutes` and are not shown. The statistics panel shows it per game and in total, and the favorites panel per game. The launcher asks for the count with a flag in the Pico Loader Enhanced part of the `picoLoader7.bin` header (magic `PLE1`), and the loader hands it back as a `playframes=` argument when the launcher starts again. `ec271a1` deletes the launch info text of the top screen, switched off since play time overstated.
 
-<details><summary>Files: 5 upstream, 6 new</summary>
+<details><summary>Files: 12 upstream, 9 new</summary>
 
 Upstream files touched:
 
+- `arm9/source/App.cpp`
+- `arm9/source/main.cpp`
+- `arm9/source/picoLoaderBootstrap.cpp`
+- `arm9/source/picoLoaderBootstrap.h`
 - `arm9/source/romBrowser/RomBrowserController.cpp`
 - `arm9/source/romBrowser/RomBrowserController.h`
+- `arm9/source/romBrowser/Theme/IRomBrowserViewFactory.h`
 - `arm9/source/romBrowser/views/RomBrowserTopScreenView.cpp`
+- `arm9/source/romBrowser/views/RomBrowserTopScreenView.h`
 - `arm9/source/services/settings/AppSettings.h`
 - `arm9/source/services/settings/JsonAppSettingsSerializer.thumb.cpp`
+- `common/picoLoader7.h`
 
 New files:
 
 - `arm9/source/romBrowser/viewModels/StatisticsViewModel.h`
+- `arm9/source/romBrowser/views/PlayTime.h`
+- `arm9/source/romBrowser/views/recents/RecentListItemView.cpp`
 - `arm9/source/romBrowser/views/statistics/StatisticsBottomSheetView.cpp`
+- `arm9/source/romBrowser/views/statistics/StatisticsBottomSheetView.h`
 - `arm9/source/services/gamedata/GameDataEntry.h`
 - `arm9/source/services/gamedata/IGameDataService.h`
 - `arm9/source/services/gamedata/JsonGameDataService.h`
@@ -445,14 +464,14 @@ New files:
 
 ### Game data per ROM file (identity and safe saving)
 
-Favorites, completed marks and play data are keyed by the ROM's file name, so the filters always agree with the top screen, and a copy or a hack with a different file name keeps its own marks. Saving is crash safe, and a file that fails to parse is never overwritten.
+Favorites, completed marks and play data are keyed by the ROM's file name, so the filters always agree with the top screen, and a copy or a hack with a different file name keeps its own marks. Saving is crash safe, and a file that fails to parse is never overwritten. A file name of up to 255 bytes keeps its entry; before `23a590f`, names longer than 96 bytes were left out.
 
-- **Commits:** `e83353f`, `a6bdc05`, `510f9e8`
+- **Commits:** `e83353f`, `a6bdc05`, `510f9e8`, `23a590f`, `065b269`, `44d6a63`
 - **Upstream:** None found. [PR #67](https://github.com/LNH-team/pico-launcher/pull/67) keeps its favorites in a file of its own.
 - **Settings and data:** The `gamedata.json` format, documented in [Game data](GameData.md): entries by file name, saved through a temporary file that boot promotes when `gamedata.json` is missing (a save cut short between deleting the old file and renaming the new one) and deletes otherwise.
-- **Fork issues:** [#1](https://github.com/rasalopa/pico-launcher-enhanced/issues/1), [#7](https://github.com/rasalopa/pico-launcher-enhanced/issues/7)
+- **Fork issues:** [#1](https://github.com/rasalopa/pico-launcher-enhanced/issues/1), [#7](https://github.com/rasalopa/pico-launcher-enhanced/issues/7), [#46](https://github.com/rasalopa/pico-launcher-enhanced/issues/46)
 
-<details><summary>Files: 7 upstream, 5 new</summary>
+<details><summary>Files: 7 upstream, 6 new</summary>
 
 Upstream files touched:
 
@@ -466,6 +485,7 @@ Upstream files touched:
 
 New files:
 
+- `arm9/source/romBrowser/views/statistics/StatisticsBottomSheetView.cpp`
 - `arm9/source/services/gamedata/GameDataEntry.h`
 - `arm9/source/services/gamedata/IGameDataService.h`
 - `arm9/source/services/gamedata/JsonGameDataService.h`
@@ -510,11 +530,11 @@ New files:
 
 ### Save slots
 
-A DS game can have up to nine extra saves, `<game name>.sav1` to `.sav9` as TWiLight Menu++ names them, in the folder `saveLocation` says. A on a game that has any opens a sheet to pick the save: Main save, each extra save and, while one of the nine names is free, + New save. It opens on the save the game was started on last time. A game without extra saves starts right away, and New save in the menu starts the highlighted DS game on the lowest free name. Y opens the cheats as before. When a save's path doesn't fit, or the game's folder can't be read at that moment, the launch is turned away with a message instead of starting on another save. Deleting a game deletes its extra saves too, and the confirmation names the save on its own line.
+A DS game can have up to nine extra saves, `<game name>.sav1` to `.sav9` as TWiLight Menu++ names them, in the folder `saveLocation` says. A on a game that has any opens a sheet to pick the save: Main save, each extra save and, while one of the nine names is free, + New save. It opens on the save the game was started on last time. Next to each save the picker shows the day and month the game was last started on it, and a save named in PicoDex shows that name in place of Main save or Save N. A game without extra saves starts right away, and New save in the menu starts the highlighted DS game on the lowest free name. Y opens the cheats as before. When a save's path doesn't fit, or the game's folder can't be read at that moment, the launch is turned away with a message instead of starting on another save. Deleting a game deletes its extra saves too, and the confirmation names the save on its own line.
 
-- **Commits:** `c26788f`, `2fdfef3`, `62dc9e4`, `b303762`, `edf4d82`, `ade9fd5`, `c440700`, `5d17ada`, `9e0a943`, `e00db06`, `c82ef11`, `d0f7baf`, `7b51b84`, `2394031`, `cb089ce`, `91c041d`
+- **Commits:** `c26788f`, `2fdfef3`, `62dc9e4`, `b303762`, `edf4d82`, `ade9fd5`, `c440700`, `5d17ada`, `9e0a943`, `e00db06`, `c82ef11`, `d0f7baf`, `7b51b84`, `2394031`, `cb089ce`, `91c041d`, `2366f96`, `302f8a0`, `2a773c6`, `ea067e1`
 - **Upstream:** BigBrainAFK opened it as [LNH-team/pico-launcher#92](https://github.com/LNH-team/pico-launcher/pull/92) and brought it to the fork as `c26788f`, then closed #92 without a merge on 8 Nov 2026. #92 used the same save names, but there Y opened a details sheet where L and R picked the slot, kept in `/_pico/saveslots.txt` by full path. Here A asks which save to start, and the last one started is `saveSlot` in `gamedata.json`, keyed by file name like every other mark.
-- **Settings and data:** `saveSlot` per game in `gamedata.json`, 1 to 9: the save the game was started on last time, written when a launch changes it, with launch tracking off too; absent for the main save.
+- **Settings and data:** `saveSlot` per game in `gamedata.json`, 1 to 9: the save the game was started on last time, written when a launch changes it, with launch tracking off too; absent for the main save. `saves` per game, keyed `"0"` to `"9"`, holds the `name` PicoDex gave a save and when the game was last started on it.
 - **Fork issues:** PR [#32](https://github.com/rasalopa/pico-launcher-enhanced/pull/32)
 - **Notes:** A game's saves are noted while its folder is read, from the file names that read already gives (`SaveSlotIndex`). With `saveLocation` set to `saves` the saves folder is read too, within an allowance sized to the games in the folder; when it can't be read to its end, the picker and New save look each name up on the card. Every `.nds`, `.dsi` and `.srl` file gets extra saves and nothing else does; homebrew and DSiWare have no card save, so for them the loader gets no save path whichever is picked. The menu's filter row and its New save entry come from `e00db06`. The cheats sheet keeps a guard from `c26788f` that skips a list rebuild before it has vram.
 
@@ -905,6 +925,66 @@ New files:
 
 </details>
 
+## Pico Loader Enhanced
+
+### Game language
+
+Language in the menu, next to New save, gives the highlighted DS game a language of its own. Each A or tap moves to the next one: Console first, then the languages of the game's region, taken from the last letter of its game code, then Console again. The game starts in the language picked from then on, through Pico Loader Enhanced v1.1.0; with an older loader, or when the game code can't be read, the entry is faded. Some games read the language from the console's settings again after they start and keep the console's.
+
+- **Commits:** `e71e60b`, `d0799f0`, `51684fb`, `6318452`, `114a2b4`
+- **Upstream:** Asked for in [LNH-team/pico-launcher#69](https://github.com/LNH-team/pico-launcher/issues/69). [PR #88](https://github.com/LNH-team/pico-launcher/pull/88) by tasken keeps one `gameLanguage` in `settings.json`; here each game has its own. Both use the API v4 field of [LNH-team/pico-loader#226](https://github.com/LNH-team/pico-loader/pull/226), still open, which Pico Loader Enhanced carries. Merging #88 conflicts in `picoLoaderBootstrap.cpp`, `picoLoaderBootstrap.h`, `JsonAppSettingsSerializer.thumb.cpp` and `common/picoLoader7.h`.
+- **Settings and data:** `gameLanguage` per game in `gamedata.json`, 0 to 7, the DS firmware's language number; absent means the console's.
+- **Fork issues:** [#45](https://github.com/rasalopa/pico-launcher-enhanced/issues/45)
+- **Notes:** `114a2b4` also adds the sprite palette fix to the changelog.
+
+<details><summary>Files: 6 upstream, 9 new</summary>
+
+Upstream files touched:
+
+- `arm9/source/picoLoaderBootstrap.cpp`
+- `arm9/source/picoLoaderBootstrap.h`
+- `arm9/source/romBrowser/IRomBrowserController.h`
+- `arm9/source/romBrowser/RomBrowserController.cpp`
+- `arm9/source/romBrowser/RomBrowserController.h`
+- `common/picoLoader7.h`
+
+New files:
+
+- `arm9/gfx/languageIcon.grit`
+- `arm9/gfx/languageIcon.png`
+- `arm9/source/romBrowser/viewModels/MenuViewModel.h`
+- `arm9/source/romBrowser/views/menu/MenuBottomSheetView.cpp`
+- `arm9/source/romBrowser/views/menu/MenuBottomSheetView.h`
+- `arm9/source/services/gamedata/GameDataEntry.h`
+- `arm9/source/services/gamedata/IGameDataService.h`
+- `arm9/source/services/gamedata/JsonGameDataService.h`
+- `arm9/source/services/gamedata/JsonGameDataService.thumb.cpp`
+
+</details>
+
+### In-game exit keys
+
+The keys you hold in a DS game to go back to the launcher can be set with `exitCombo` in `settings.json`, for example `"L+R+Start+Down"`: L, R, Start, Select and the d-pad, at least three of them with Start or Select. Before it starts a game, the launcher writes them into the Pico Loader Enhanced part of the `picoLoader7.bin` header. A combo the loader doesn't take, or a misspelled one, gives the default, L + R + Right + Select.
+
+- **Commits:** `e15fea7`, `2bda9f4`, `9c036d9`
+- **Upstream:** Upstream Pico Loader has no in-game exit. Smealm opened [LNH-team/pico-loader#232](https://github.com/LNH-team/pico-loader/pull/232) for the setting, closed on 6 Nov 2026.
+- **Settings and data:** `exitCombo` in `settings.json`. A value longer than 64 characters is read whole and saved as the keys it names, joined by `+`, or as an empty string when it names none.
+- **Fork issues:** PR [#51](https://github.com/rasalopa/pico-launcher-enhanced/pull/51) by Smealm, with [rasalopa/pico-loader#1](https://github.com/rasalopa/pico-loader/pull/1) for the loader side
+- **Notes:** The keys go in a word at 0x488 of the header, written only when the header has the `PLE1` magic and an entry point past that word, so an older loader is left as it is.
+
+<details><summary>Files: 6 upstream, 0 new</summary>
+
+Upstream files touched:
+
+- `arm9/source/picoLoaderBootstrap.cpp`
+- `arm9/source/picoLoaderBootstrap.h`
+- `arm9/source/romBrowser/RomBrowserController.cpp`
+- `arm9/source/services/settings/AppSettings.h`
+- `arm9/source/services/settings/JsonAppSettingsSerializer.thumb.cpp`
+- `common/picoLoader7.h`
+
+</details>
+
 ## Cheats
 
 ### Cheats list wrap-around and X: all off hint
@@ -931,10 +1011,10 @@ Upstream files touched:
 
 Hold START for about half a second to save both screens as a pair of numbered BMP files in /_pico/screenshots. A short message at the bottom of the lower screen confirms the save or says it failed.
 
-- **Commits:** `003ebee`, `4c6e6dc`, `3bed3ae`, `3bbafdf`, `798d990`
+- **Commits:** `003ebee`, `4c6e6dc`, `3bed3ae`, `3bbafdf`, `798d990`, `dc39855`, `a0f465b`, `806a81c`, `a18e396`
 - **Upstream:** Sent upstream as [PR #85](https://github.com/LNH-team/pico-launcher/pull/85), for [LNH-team/pico-launcher#27](https://github.com/LNH-team/pico-launcher/issues/27). The later fix for the message's descenders is not in that PR.
 - **Settings and data:** Writes `/_pico/screenshots/shotNNN_top.bmp` and `shotNNN_bot.bmp`.
-- **Notes:** Adds the toast message that other entries use.
+- **Notes:** Adds the toast message that other entries use. `a0f465b` and `dc39855` start the blackout when VRAM block A is lent for the capture and lift it at the next vblank, so no frame of wrong colors shows. `806a81c` keeps the toast's panel solid while its text fades, so the theme's background no longer shows through.
 
 <details><summary>Files: 6 upstream, 4 new</summary>
 
@@ -1058,6 +1138,80 @@ Upstream files touched:
 
 </details>
 
+### Titles and icons stay right when the list moves fast
+
+Scrolling fast with L and R no longer leaves titles blank, repeated, mixed up or from the folder you just left, and scrolling fast through a big folder no longer garbles a title or an icon. Reloading a folder over and over, holding L and Down while pressing B, no longer makes the folders disappear one by one until the launcher stops answering.
+
+- **Commits:** `ff0e28e`, `a718d58`, `a8ca07e`, `bba0262`, `f626d46`
+- **Upstream:** [PR #86](https://github.com/LNH-team/pico-launcher/pull/86) by danyocom, still open, goes after the same races in the banner list another way: a cancel waits until the task stops, and `LabelView` clears its update flag when its text is rewritten. Merging #86 conflicts in `LabelView.cpp`.
+- **Fork issues:** [#56](https://github.com/rasalopa/pico-launcher-enhanced/issues/56), and PRs [#40](https://github.com/rasalopa/pico-launcher-enhanced/pull/40) and [#42](https://github.com/rasalopa/pico-launcher-enhanced/pull/42) by cgimenes, who found the causes
+- **Notes:** In `ff0e28e`, a canceled load that was the only one waiting broke the task queue, and the loads after it were lost. `a718d58` keeps a label's `Update` away from text a load task is still rendering. `a8ca07e` and `bba0262` free the browser views and a file info only once no queued or running task uses them.
+
+<details><summary>Files: 18 upstream, 0 new</summary>
+
+Upstream files touched:
+
+- `arm9/source/App.cpp`
+- `arm9/source/core/task/TaskQueue.h`
+- `arm9/source/gui/views/Label3DView.cpp`
+- `arm9/source/gui/views/LabelView.cpp`
+- `arm9/source/gui/views/LabelView.h`
+- `arm9/source/gui/views/RecyclerAdapter.h`
+- `arm9/source/gui/views/RecyclerView.cpp`
+- `arm9/source/romBrowser/DisplayMode/BannerListFileRecyclerAdapter.cpp`
+- `arm9/source/romBrowser/DisplayMode/BannerListFileRecyclerAdapter.h`
+- `arm9/source/romBrowser/DisplayMode/CoverFlowFileRecyclerAdapter.cpp`
+- `arm9/source/romBrowser/DisplayMode/CoverFlowFileRecyclerAdapter.h`
+- `arm9/source/romBrowser/DisplayMode/IconGridFileRecyclerAdapter.cpp`
+- `arm9/source/romBrowser/DisplayMode/IconGridFileRecyclerAdapter.h`
+- `arm9/source/romBrowser/FileRecyclerAdapter.cpp`
+- `arm9/source/romBrowser/FileRecyclerAdapter.h`
+- `arm9/source/romBrowser/Theme/Material/MaterialCoverFlowFileRecyclerAdapter.cpp`
+- `arm9/source/romBrowser/Theme/Material/MaterialCoverFlowFileRecyclerAdapter.h`
+- `arm9/source/romBrowser/views/CoverFlowRecyclerViewBase.cpp`
+
+</details>
+
+### Display settings open on the layout in use
+
+Display settings open with the highlight on the layout in use instead of on the first one.
+
+- **Commits:** `fcb81e1`, `241c89d`
+- **Upstream:** None found.
+- **Fork issues:** PR [#43](https://github.com/rasalopa/pico-launcher-enhanced/pull/43) by cgimenes
+
+<details><summary>Files: 2 upstream, 0 new</summary>
+
+Upstream files touched:
+
+- `arm9/source/romBrowser/views/DisplaySettingsBottomSheetView.cpp`
+- `arm9/source/romBrowser/views/DisplaySettingsBottomSheetView.h`
+
+</details>
+
+### Sprite colors stay right while the launcher saves
+
+Marking a favorite, or anything else that saves `gamedata.json`, no longer turns some colors of the bottom screen wrong for a moment.
+
+- **Commits:** `2485693`, `29ab537`, `aa7e224`
+- **Upstream:** None found.
+- **Notes:** Upstream walks the sprite palettes line by line from `App::VBlank`, in the main loop, so a frame the loop misses leaves a sprite with the palette of the one below it. Here the walk runs in the vblank interrupt. In the fork, saving `gamedata.json` on the main thread, 0.1 to 0.25 s, was what made the loop miss frames. `29ab537` drops a vcount interrupt still pending from the last frame before the walk, and `aa7e224` skips the walk only while the top screen is mirrored for a screenshot.
+
+<details><summary>Files: 3 upstream, 2 new</summary>
+
+Upstream files touched:
+
+- `arm9/source/App.cpp`
+- `arm9/source/App.h`
+- `arm9/source/gui/AdvancedPaletteManager.cpp`
+
+New files:
+
+- `arm9/source/Screenshot.cpp`
+- `arm9/source/Screenshot.h`
+
+</details>
+
 ## Tools
 
 ### Desktop helper tools (covers, banners, icons, night backgrounds)
@@ -1087,8 +1241,8 @@ New files:
 
 Commits with no feature of their own, listed so every commit is accounted for. Two of them could still go upstream on their own: the error log and the VRAM offset fix.
 
-- **Fork documentation (readme, docs pages, screenshots, contributing).** The fork's readme, its docs pages and the contributing guide. `ebddb97`, `37b5a5d`, `50acb27`, `34e04db`, `cd5ce1a`, `95bfbca`, `5557e97`, `e07bfb9`, `799148e`, `4e7a08a`, `f58f427`, `0fa6943`, `a861a3a`, `368b8f7`, `10f0d11`
-- **Changelog release rolls.** Release headings in the changelog, and the version bump with the last one. `d8a7744`, `0b51e82`, `7bd4a5b`, `6fd0165`, `ad218ea`, `83e5c03`, `dbf1cce`
+- **Fork documentation (readme, docs pages, screenshots, contributing).** The fork's readme, its docs pages and the contributing guide. `ebddb97`, `37b5a5d`, `50acb27`, `34e04db`, `cd5ce1a`, `95bfbca`, `5557e97`, `e07bfb9`, `799148e`, `4e7a08a`, `f58f427`, `0fa6943`, `a861a3a`, `368b8f7`, `10f0d11`, `a8e3354`, `90f573c`
+- **Changelog release rolls.** Release headings in the changelog, and the version bump with the last one. `d8a7744`, `0b51e82`, `7bd4a5b`, `6fd0165`, `ad218ea`, `83e5c03`, `dbf1cce`, `5f0d933`
 - **Error log on the SD card.** Errors go to `/_pico/launcher.log` on real hardware, so what was logged before a crash can be read afterwards; the crash itself is not recorded, and the next boot that logs an error starts the file again. `3a4ce98`
 - **Enhanced line in the cartridge banner.** The boot banner's second line says Enhanced, so tools can tell the fork from the stock launcher. `1966ccd`
 - **Icon button VRAM offset initialized.** An icon button's selector offset starts at zero instead of whatever was in memory; nothing changes on screen. From marlooonxdd ([#24](https://github.com/rasalopa/pico-launcher-enhanced/pull/24)). `47e8944`, `12e9203`
