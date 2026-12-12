@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <stdlib.h>
 #include "IGameDataService.h"
 
 class JsonGameDataService : public IGameDataService
@@ -39,9 +40,21 @@ private:
         bool inUse = false;
     };
 
-    std::unique_ptr<GameDataEntry[]> _entries;
+    /// @brief For the arrays that come from malloc: new T[n] fills the elements
+    ///        in before anything can check for null, so out of memory it writes
+    ///        from address 0.
+    struct FreeDeleter
+    {
+        void operator()(void* memory) const { free(memory); }
+    };
+
+    std::unique_ptr<GameDataEntry[], FreeDeleter> _entries;
     u32 _entryCount = 0;
     u32 _entryCapacity = 0;
+    /// @brief Positions in _entries by file name, so a lookup does not walk them
+    ///        all: open addressing, at least twice as many slots as _entryCapacity.
+    std::unique_ptr<u32[], FreeDeleter> _index;
+    u32 _indexMask = 0;
     /// @brief Indexed by GameDataEntry::gameSavesIndex. Freed ones stay in the
     ///        array, marked unused, so the indices of the others hold.
     std::unique_ptr<GameSaves[]> _gameSaves;
@@ -58,8 +71,11 @@ private:
     String<char, 20> _sessionStart;
 
     GameDataEntry* Find(const char* fileName);
+    void FillIndex();
+    void AddToIndex(u32 entryIndex);
     /// @brief Returns nullptr when the name cannot be stored (too long), so
-    ///        callers refuse the operation instead of writing a truncated key.
+    ///        callers refuse the operation instead of writing a truncated key,
+    ///        and when there is no memory for one more game.
     GameDataEntry* GetOrCreateEntry(const char* fileName, const char* gameCode);
     const GameSaves* FindGameSaves(const GameDataEntry& entry) const;
     GameSaves& GetOrCreateGameSaves(GameDataEntry& entry);

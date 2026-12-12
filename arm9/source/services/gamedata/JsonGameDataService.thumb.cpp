@@ -1,6 +1,7 @@
 #include "common.h"
 #include <memory>
 #include <string.h>
+#include <stdlib.h>
 #include <algorithm>
 #include "json/ArduinoJson.h"
 #include "fat/File.h"
@@ -94,19 +95,84 @@ static bool isUsableGameCode(const char* gameCode)
     return !allPlaceholder;
 }
 
+// The elements are made only once malloc has returned the memory for them.
+// free() runs no destructors, so the type must not need any.
+template <typename T>
+static T* allocateArray(u32 count)
+{
+    static_assert(std::is_trivially_destructible_v<T>);
+    T* array = static_cast<T*>(malloc(count * sizeof(T)));
+    if (array)
+    {
+        for (u32 i = 0; i < count; i++)
+            new (&array[i]) T();
+    }
+    return array;
+}
+
 JsonGameDataService::JsonGameDataService()
 {
     Load();
 }
 
+#define NO_ENTRY 0xFFFFFFFFu
+
+// FNV-1a over the name folded to lower case the way strcasecmp folds it, so the
+// names Find takes as equal land in the same slot
+static u32 hashFileName(const char* fileName)
+{
+    u32 hash = 2166136261u;
+    for (const char* c = fileName; *c != 0; c++)
+    {
+        u8 byte = (u8)*c;
+        if (byte >= 'A' && byte <= 'Z')
+            byte += 'a' - 'A';
+        hash = (hash ^ byte) * 16777619u;
+    }
+    return hash;
+}
+
 GameDataEntry* JsonGameDataService::Find(const char* fileName)
 {
-    for (u32 i = 0; i < _entryCount; i++)
+    if (!_index)
+        return nullptr;
+    for (u32 slot = hashFileName(fileName) & _indexMask;; slot = (slot + 1) & _indexMask)
     {
-        if (!strcasecmp(_entries[i].fileName.GetString(), fileName))
-            return &_entries[i];
+        // Any position past the last entry ends the search, not only NO_ENTRY:
+        // the empty-folder probe looks games up from the IO thread, and a new
+        // game can swap the index out from under it.
+        u32 entryIndex = _index[slot];
+        if (entryIndex >= _entryCount)
+            return nullptr;
+        if (!strcasecmp(_entries[entryIndex].fileName.GetString(), fileName))
+            return &_entries[entryIndex];
     }
-    return nullptr;
+}
+
+// a power of two with at least twice as many slots as entries, so a lookup soon
+// meets a free one
+static u32 indexSlotCount(u32 entryCapacity)
+{
+    u32 slotCount = 32;
+    while (slotCount < 2 * entryCapacity)
+        slotCount *= 2;
+    return slotCount;
+}
+
+void JsonGameDataService::FillIndex()
+{
+    for (u32 slot = 0; slot <= _indexMask; slot++)
+        _index[slot] = NO_ENTRY;
+    for (u32 i = 0; i < _entryCount; i++)
+        AddToIndex(i);
+}
+
+void JsonGameDataService::AddToIndex(u32 entryIndex)
+{
+    u32 slot = hashFileName(_entries[entryIndex].fileName.GetString()) & _indexMask;
+    while (_index[slot] != NO_ENTRY)
+        slot = (slot + 1) & _indexMask;
+    _index[slot] = entryIndex;
 }
 
 const GameDataEntry* JsonGameDataService::GetEntry(const char* fileName) const
@@ -135,13 +201,30 @@ GameDataEntry* JsonGameDataService::GetOrCreateEntry(const char* fileName, const
 
     if (_entryCount == _entryCapacity)
     {
-        // Load sized the array for the file, so this only makes room for new games
+        // Load sized the array for the file, so this only makes room for new
+        // games. Both new arrays are made before either is swapped in: with a
+        // few thousand games one may not fit, and then this game goes untracked.
         u32 newCapacity = _entryCapacity + ENTRY_HEADROOM;
-        auto newEntries = std::make_unique<GameDataEntry[]>(newCapacity);
+        u32 slotCount = indexSlotCount(newCapacity);
+        std::unique_ptr<GameDataEntry[], FreeDeleter> newEntries(allocateArray<GameDataEntry>(newCapacity));
+        std::unique_ptr<u32[], FreeDeleter> newIndex;
+        if (slotCount != _indexMask + 1)
+            newIndex.reset(static_cast<u32*>(malloc(slotCount * sizeof(u32))));
+        if (!newEntries || (slotCount != _indexMask + 1 && !newIndex))
+        {
+            LOG_ERROR("Game data: not enough memory to track %s\n", fileName);
+            return nullptr;
+        }
         for (u32 i = 0; i < _entryCount; i++)
             newEntries[i] = _entries[i];
         _entries = std::move(newEntries);
         _entryCapacity = newCapacity;
+        if (newIndex)
+        {
+            _index = std::move(newIndex);
+            _indexMask = slotCount - 1;
+            FillIndex();
+        }
     }
 
     auto& entry = _entries[_entryCount++];
@@ -149,6 +232,7 @@ GameDataEntry* JsonGameDataService::GetOrCreateEntry(const char* fileName, const
     entry.fileName = fileName;
     if (isUsableGameCode(gameCode))
         entry.gameCode = gameCode;
+    AddToIndex(_entryCount - 1);
     return &entry;
 }
 
@@ -356,6 +440,8 @@ void JsonGameDataService::RemoveEntry(const char* fileName)
         _gameSaves[entry->gameSavesIndex].inUse = false;
     _entryCount--;
     *entry = _entries[_entryCount];
+    // the last entry moved into the freed place
+    FillIndex();
     _version++;
 }
 
@@ -567,7 +653,19 @@ void JsonGameDataService::Load()
         return;
     // one allocation for the games in the file instead of growing into it
     _entryCapacity = games.size() + ENTRY_HEADROOM;
-    _entries = std::make_unique<GameDataEntry[]>(_entryCapacity);
+    _entries.reset(allocateArray<GameDataEntry>(_entryCapacity));
+    _indexMask = indexSlotCount(_entryCapacity) - 1;
+    _index.reset(static_cast<u32*>(malloc((_indexMask + 1) * sizeof(u32))));
+    if (!_entries || !_index)
+    {
+        LOG_ERROR("Game data not read: not enough memory for %u games\n", games.size());
+        _entries.reset();
+        _index.reset();
+        _entryCapacity = _indexMask = 0;
+        _loadFailed = true;
+        return;
+    }
+    FillIndex();
     // the same for the games with names or dates for their saves, while the parse
     // pool is still taking its share of the heap
     u32 gameSavesCount = 0;
