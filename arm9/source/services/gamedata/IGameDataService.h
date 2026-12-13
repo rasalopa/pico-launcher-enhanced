@@ -92,8 +92,14 @@ public:
     ///        invalidate the data being written) and enqueues the SD write on
     ///        the given task queue. Refuses to write when the data file existed
     ///        at boot but could not be loaded, since a full overwrite would
-    ///        then destroy data this run never saw.
+    ///        then destroy data this run never saw. While an earlier save is
+    ///        still being written this one waits for SavePendingAsync: two
+    ///        copies of a large file do not fit in memory.
     virtual void SaveAsync(TaskQueueBase* ioTaskQueue) = 0;
+
+    /// @brief Starts the save SaveAsync left waiting, once the one before it is
+    ///        written. Called every frame, and before the launcher exits.
+    virtual void SavePendingAsync(TaskQueueBase* ioTaskQueue) = 0;
 
     /// @brief The highest save slot. One digit after .sav, so the save names
     ///        stay .sav1 to .sav9.

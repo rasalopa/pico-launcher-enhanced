@@ -29,6 +29,7 @@ public:
     const GameDataEntry& GetEntryByIndex(u32 index) const override { return _entries[index]; }
     u32 GetVersion() const override { return _version; }
     void SaveAsync(TaskQueueBase* ioTaskQueue) override;
+    void SavePendingAsync(TaskQueueBase* ioTaskQueue) override;
 
 private:
     /// @brief The saves of one game. Kept out of GameDataEntry because few games
@@ -66,6 +67,10 @@ private:
     ///        set would overwrite the file and destroy every mark and play stat
     ///        it still holds.
     bool _loadFailed = false;
+    /// @brief Set while a save is being written; the IO task clears it.
+    volatile bool _saveInFlight = false;
+    /// @brief Set when a save was asked for while another was being written.
+    bool _savePending = false;
     String<char, FF_LFN_BUF> _sessionGameFileName;
     String<char, 8> _sessionGameCode;
     String<char, 20> _sessionStart;

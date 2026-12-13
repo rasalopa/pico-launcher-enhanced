@@ -527,8 +527,14 @@ bool RomBrowserController::HasBacklightLevels() const
     return backlight_hasLevels();
 }
 
+void RomBrowserController::SavePendingGameData()
+{
+    _gameDataService->SavePendingAsync(_ioTaskQueue);
+}
+
 void RomBrowserController::Update()
 {
+    SavePendingGameData();
     if (_deleteCompleted)
     {
         _deleteCompleted = false;
