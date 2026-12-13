@@ -589,9 +589,13 @@ void JsonGameDataService::SaveAsync(TaskQueueBase* ioTaskQueue)
             // truncate it replaces, a complete replacement is already on the card.
             f_unlink(GAME_DATA_FILE_PATH);
             if (f_rename(GAME_DATA_TEMP_PATH, GAME_DATA_FILE_PATH) != FR_OK)
+            {
                 LOG_ERROR("Couldn't swap in the new game data file\n");
+            }
             else
+            {
                 LOG_DEBUG("Game data file written\n");
+            }
         }
         else
         {
