@@ -2,11 +2,11 @@
 #include <memory>
 #include <string.h>
 #include <stdlib.h>
-#include <algorithm>
 #include "json/ArduinoJson.h"
 #include "fat/File.h"
 #include "core/task/TaskQueue.h"
 #include "JsonGameDataService.h"
+#include "GameDataJson.h"
 
 #pragma GCC optimize("Os")
 
@@ -31,9 +31,9 @@
 #define KEY_SESSION_GAME_CODE "sessionGameCode"
 #define KEY_SESSION_START     "sessionStart"
 
-// ArduinoJson silently drops data when its pool is exhausted, so the pool is
-// sized from the entry count (write) or file size (read) instead of a fixed
-// JSON_RESERVED_SIZE like settings.json uses.
+// ArduinoJson silently drops data when its pool is exhausted, so the save sizes
+// its pool from the entry count instead of a fixed JSON_RESERVED_SIZE like
+// settings.json uses.
 // The per-entry budget is generous on purpose. Strings are LINKED, not copied:
 // every key and value here is a const char* that ArduinoJson stores as a pointer
 // (StringStoragePolicy::Link), so an entry only costs its ~8 16-byte VariantSlots
@@ -42,9 +42,13 @@
 // parse buffer, never in the pool.
 #define JSON_POOL_BASE_SIZE       4096
 #define JSON_POOL_PER_ENTRY       440
-#define JSON_POOL_READ_MAX        (96 * 1024)
 // a game's "saves" member, and three slots for each of its ten saves
 #define JSON_POOL_PER_GAME_SAVES  (31 * 16)
+// The load hands ArduinoJson one game at a time (see GameDataJson.h). Strings
+// are linked, not copied, so a game costs a slot for each member: its own, those
+// of its "saves", and the two of each save.
+#define GAME_JSON_SIZE (JSON_OBJECT_SIZE(11) + JSON_OBJECT_SIZE(IGameDataService::kMaxSaveSlot + 1) + \
+    (IGameDataService::kMaxSaveSlot + 1) * JSON_OBJECT_SIZE(2))
 // free entries kept for games first marked or launched in this session
 #define ENTRY_HEADROOM            16
 // the same for games whose saves get a name or a date
@@ -241,10 +245,10 @@ const JsonGameDataService::GameSaves* JsonGameDataService::FindGameSaves(const G
     return entry.gameSavesIndex == GameDataEntry::kNoGameSaves ? nullptr : &_gameSaves[entry.gameSavesIndex];
 }
 
-JsonGameDataService::GameSaves& JsonGameDataService::GetOrCreateGameSaves(GameDataEntry& entry)
+JsonGameDataService::GameSaves* JsonGameDataService::GetOrCreateGameSaves(GameDataEntry& entry)
 {
     if (entry.gameSavesIndex != GameDataEntry::kNoGameSaves)
-        return _gameSaves[entry.gameSavesIndex];
+        return &_gameSaves[entry.gameSavesIndex];
 
     u32 index = 0;
     while (index < _gameSavesCount && _gameSaves[index].inUse)
@@ -254,7 +258,12 @@ JsonGameDataService::GameSaves& JsonGameDataService::GetOrCreateGameSaves(GameDa
         if (_gameSavesCount == _gameSavesCapacity)
         {
             u32 newCapacity = _gameSavesCapacity + GAME_SAVES_HEADROOM;
-            auto newGameSaves = std::make_unique<GameSaves[]>(newCapacity);
+            std::unique_ptr<GameSaves[], FreeDeleter> newGameSaves(allocateArray<GameSaves>(newCapacity));
+            if (!newGameSaves)
+            {
+                LOG_ERROR("Game data: not enough memory for save names\n");
+                return nullptr;
+            }
             for (u32 i = 0; i < _gameSavesCount; i++)
                 newGameSaves[i] = _gameSaves[i];
             _gameSaves = std::move(newGameSaves);
@@ -265,7 +274,7 @@ JsonGameDataService::GameSaves& JsonGameDataService::GetOrCreateGameSaves(GameDa
     _gameSaves[index] = GameSaves();
     _gameSaves[index].inUse = true;
     entry.gameSavesIndex = (u16)index;
-    return _gameSaves[index];
+    return &_gameSaves[index];
 }
 
 void JsonGameDataService::ToggleFavorite(const char* fileName, const char* gameCode,
@@ -400,9 +409,10 @@ bool JsonGameDataService::RecordSaveLaunch(const char* fileName, u32 saveSlot, b
     {
         if (!entry)
             entry = GetOrCreateEntry(fileName, gameCode);
-        if (entry)
+        auto* newGameSaves = entry ? GetOrCreateGameSaves(*entry) : nullptr;
+        if (newGameSaves)
         {
-            auto& saves = GetOrCreateGameSaves(*entry).saves;
+            auto& saves = newGameSaves->saves;
             // Saves from before they had dates: the one the last launch was on was
             // started at the game's lastPlayed. Only while no save has a date, as a
             // later launch with tracking off moves saveSlot and leaves lastPlayed behind.
@@ -529,6 +539,11 @@ void JsonGameDataService::SaveAsync(TaskQueueBase* ioTaskQueue)
 
     u32 outputSize = measureJsonPretty(json);
     u8* fileData = new(cache_align) u8[outputSize];
+    if (!fileData)
+    {
+        LOG_ERROR("Game data not saved: not enough memory\n");
+        return;
+    }
     serializeJsonPretty(json, fileData, outputSize);
 
     ioTaskQueue->Enqueue([fileData, outputSize] (const vu8& cancelRequested)
@@ -631,7 +646,15 @@ void JsonGameDataService::Load()
         return;
     }
 
+    // From here on, running out of memory is handled as a file that cannot be
+    // read: the launcher starts without the data, and does not save over it.
     std::unique_ptr<u8[]> fileData(new(cache_align) u8[fileSize]);
+    if (!fileData)
+    {
+        LOG_ERROR("Game data not read: not enough memory for %u bytes\n", fileSize);
+        _loadFailed = true;
+        return;
+    }
     u32 bytesRead = 0;
     if (file->Read(fileData.get(), fileSize, bytesRead) != FR_OK)
     {
@@ -640,63 +663,73 @@ void JsonGameDataService::Load()
         return;
     }
 
-    DynamicJsonDocument json(std::clamp<u32>(fileSize * 3, 2 * JSON_POOL_BASE_SIZE, JSON_POOL_READ_MAX));
-    if (deserializeJson(json, fileData.get(), fileSize) != DeserializationError::Ok)
+    using GameDataJson::Span;
+    char* data = (char*)fileData.get();
+    const char* dataEnd = data + fileSize;
+
+    // First pass, parsing nothing: count the games, and the games with names or
+    // dates for their saves (in a game only "saves" nests), so each array is
+    // allocated once. Growing them as the games come in would hold the old and
+    // the new array at once, and with a few thousand games the two do not fit.
+    u32 gameCount = 0;
+    u32 gameSavesCount = 0;
+    bool wellFormed = GameDataJson::ForEachMember(data, dataEnd, [&] (Span key, Span value)
+    {
+        if (!GameDataJson::KeyIs(key, KEY_GAMES) || *value.begin != '{')
+            return true;
+        return GameDataJson::ForEachMember(value.begin, value.end, [&] (Span, Span game)
+        {
+            gameCount++;
+            gameSavesCount += game.nested;
+            return true;
+        }) != nullptr;
+    }) != nullptr;
+    if (!wellFormed)
     {
         LOG_ERROR("Couldn't parse game data file\n");
         _loadFailed = true;
         return;
     }
 
-    auto games = json[KEY_GAMES].as<JsonObjectConst>();
-    if (games.isNull())
-        return;
-    // one allocation for the games in the file instead of growing into it
-    _entryCapacity = games.size() + ENTRY_HEADROOM;
+    _entryCapacity = gameCount + ENTRY_HEADROOM;
     _entries.reset(allocateArray<GameDataEntry>(_entryCapacity));
     _indexMask = indexSlotCount(_entryCapacity) - 1;
     _index.reset(static_cast<u32*>(malloc((_indexMask + 1) * sizeof(u32))));
-    if (!_entries || !_index)
-    {
-        LOG_ERROR("Game data not read: not enough memory for %u games\n", games.size());
-        _entries.reset();
-        _index.reset();
-        _entryCapacity = _indexMask = 0;
-        _loadFailed = true;
-        return;
-    }
-    FillIndex();
-    // the same for the games with names or dates for their saves, while the parse
-    // pool is still taking its share of the heap
-    u32 gameSavesCount = 0;
-    for (auto item : games)
-        gameSavesCount += item.value()[KEY_SAVES].size() != 0;
     if (gameSavesCount != 0)
     {
         _gameSavesCapacity = gameSavesCount + GAME_SAVES_HEADROOM;
-        _gameSaves = std::make_unique<GameSaves[]>(_gameSavesCapacity);
+        _gameSaves.reset(allocateArray<GameSaves>(_gameSavesCapacity));
     }
-    for (auto item : games)
+    if (!_entries || !_index || (gameSavesCount != 0 && !_gameSaves))
     {
-        auto* entry = GetOrCreateEntry(item.key().c_str(), item.value()[KEY_GAME_CODE] | "");
+        LOG_ERROR("Game data not read: not enough memory for %u games\n", gameCount);
+        DropLoadedData();
+        return;
+    }
+    FillIndex();
+
+    auto loadGame = [this] (const char* fileName, JsonVariantConst game)
+    {
+        auto* entry = GetOrCreateEntry(fileName, game[KEY_GAME_CODE] | "");
         // an unstorable key (too long) is skipped rather than truncated into a
-        // collision; it would be unreachable from the browser anyway
+        // collision; it would be unreachable from the browser anyway. Without
+        // memory for it the load fails instead, as the next save would drop it.
         if (!entry)
-            continue;
-        entry->favorite = item.value()[KEY_FAVORITE] | false;
-        entry->completed = item.value()[KEY_COMPLETED] | false;
-        entry->launchCount = item.value()[KEY_LAUNCH_COUNT] | 0u;
-        entry->playMinutes = item.value()[KEY_PLAY_MINUTES] | 0u;
-        entry->playSeconds = item.value()[KEY_PLAY_SECONDS] | 0u;
-        entry->lastPlayed = item.value()[KEY_LAST_PLAYED] | "";
-        entry->path = item.value()[KEY_PATH] | "";
+            return !isStorableFileName(fileName);
+        entry->favorite = game[KEY_FAVORITE] | false;
+        entry->completed = game[KEY_COMPLETED] | false;
+        entry->launchCount = game[KEY_LAUNCH_COUNT] | 0u;
+        entry->playMinutes = game[KEY_PLAY_MINUTES] | 0u;
+        entry->playSeconds = game[KEY_PLAY_SECONDS] | 0u;
+        entry->lastPlayed = game[KEY_LAST_PLAYED] | "";
+        entry->path = game[KEY_PATH] | "";
         // a slot this build can't name a save for falls back to the regular one
-        u32 saveSlot = item.value()[KEY_SAVE_SLOT] | 0u;
+        u32 saveSlot = game[KEY_SAVE_SLOT] | 0u;
         entry->saveSlot = saveSlot <= kMaxSaveSlot ? (u8)saveSlot : 0;
         // like the loader, anything past Korean is the console's language
-        u32 gameLanguage = item.value()[KEY_GAME_LANGUAGE] | (u32)PLOAD_GAME_LANGUAGE_AUTO;
+        u32 gameLanguage = game[KEY_GAME_LANGUAGE] | (u32)PLOAD_GAME_LANGUAGE_AUTO;
         entry->gameLanguage = gameLanguage <= PLOAD_GAME_LANGUAGE_KOREAN ? gameLanguage : PLOAD_GAME_LANGUAGE_AUTO;
-        for (auto saveJson : item.value()[KEY_SAVES].as<JsonObjectConst>())
+        for (auto saveJson : game[KEY_SAVES].as<JsonObjectConst>())
         {
             // "0" to "9"; like saveSlot, one this build has no save for is dropped
             const char* key = saveJson.key().c_str();
@@ -712,10 +745,71 @@ void JsonGameDataService::Load()
             if (strlen(lastPlayed) <= GameSaveInfo::kDateLength)
                 save.lastPlayed = lastPlayed;
             if (!isEmpty(save))
-                GetOrCreateGameSaves(*entry).saves[key[0] - '0'] = save;
+            {
+                auto* gameSaves = GetOrCreateGameSaves(*entry);
+                if (!gameSaves)
+                    return false;
+                gameSaves->saves[key[0] - '0'] = save;
+            }
         }
+        return true;
+    };
+
+    // Second pass: ArduinoJson parses one key or one game at a time, in place in
+    // the file's buffer, so its strings cost no copies.
+    DynamicJsonDocument gameJson(GAME_JSON_SIZE);
+    StaticJsonDocument<JSON_OBJECT_SIZE(1)> stringJson;
+    // anything but a string reads as empty, as with the document before
+    auto readString = [&stringJson] (Span value)
+    {
+        return deserializeJson(stringJson, value.begin, value.Size()) == DeserializationError::Ok
+            ? stringJson.as<JsonVariantConst>() | "" : "";
+    };
+    bool parsed = GameDataJson::ForEachMember(data, dataEnd, [&] (Span key, Span value)
+    {
+        if (GameDataJson::KeyIs(key, KEY_GAMES))
+        {
+            if (*value.begin != '{')
+                return true;
+            return GameDataJson::ForEachMember(value.begin, value.end, [&] (Span name, Span game)
+            {
+                // a game with more values than it can save, from a newer version
+                u32 poolSize = JSON_OBJECT_SIZE(GameDataJson::CountValues(game));
+                if (poolSize > gameJson.capacity())
+                    gameJson = DynamicJsonDocument(poolSize);
+                if (deserializeJson(stringJson, name.begin, name.Size()) != DeserializationError::Ok ||
+                    deserializeJson(gameJson, game.begin, game.Size()) != DeserializationError::Ok)
+                    return false;
+                // the key is a string in the buffer, so it outlives the next parse of stringJson
+                return loadGame(stringJson.as<const char*>(), gameJson.as<JsonVariantConst>());
+            }) != nullptr;
+        }
+        if (GameDataJson::KeyIs(key, KEY_SESSION_GAME))
+            _sessionGameFileName = readString(value);
+        else if (GameDataJson::KeyIs(key, KEY_SESSION_GAME_CODE))
+            _sessionGameCode = readString(value);
+        else if (GameDataJson::KeyIs(key, KEY_SESSION_START))
+            _sessionStart = readString(value);
+        return true;
+    }) != nullptr;
+    if (!parsed)
+    {
+        // what was read so far is dropped, as when the whole document failed
+        LOG_ERROR("Couldn't parse game data file\n");
+        DropLoadedData();
     }
-    _sessionGameFileName = json[KEY_SESSION_GAME] | "";
-    _sessionGameCode = json[KEY_SESSION_GAME_CODE] | "";
-    _sessionStart = json[KEY_SESSION_START] | "";
+}
+
+void JsonGameDataService::DropLoadedData()
+{
+    _loadFailed = true;
+    _entries.reset();
+    _entryCount = _entryCapacity = 0;
+    _index.reset();
+    _indexMask = 0;
+    _gameSaves.reset();
+    _gameSavesCount = _gameSavesCapacity = 0;
+    _sessionGameFileName = "";
+    _sessionGameCode = "";
+    _sessionStart = "";
 }

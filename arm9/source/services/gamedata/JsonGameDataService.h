@@ -57,7 +57,7 @@ private:
     u32 _indexMask = 0;
     /// @brief Indexed by GameDataEntry::gameSavesIndex. Freed ones stay in the
     ///        array, marked unused, so the indices of the others hold.
-    std::unique_ptr<GameSaves[]> _gameSaves;
+    std::unique_ptr<GameSaves[], FreeDeleter> _gameSaves;
     u32 _gameSavesCount = 0;
     u32 _gameSavesCapacity = 0;
     u32 _version = 0;
@@ -78,7 +78,10 @@ private:
     ///        and when there is no memory for one more game.
     GameDataEntry* GetOrCreateEntry(const char* fileName, const char* gameCode);
     const GameSaves* FindGameSaves(const GameDataEntry& entry) const;
-    GameSaves& GetOrCreateGameSaves(GameDataEntry& entry);
+    /// @brief Returns nullptr when there is no memory for it.
+    GameSaves* GetOrCreateGameSaves(GameDataEntry& entry);
     void ClearSession();
     void Load();
+    /// @brief What a file that cannot be read leaves: no data, and no saving.
+    void DropLoadedData();
 };
