@@ -48,6 +48,8 @@ void ThemeAdapter::BindView(SharedPtr<View> view, int index) const
         themeInfoManager.LoadThemeInfo(index);
         if (cancelRequested)
         {
+            // ReleaseView may have run while this was loading
+            themeInfoManager.ReleaseThemeInfo(index);
             return TaskResult<void>::Canceled();
         }
 
@@ -97,6 +99,9 @@ void ThemeAdapter::ReleaseView(SharedPtr<View> view, int index) const
     listItemView->SetIcon(nullptr);
     listItemView->GetViewModel().SetIndex(-1);
     listItemView->GetViewModel().CancelQueueTask();
+    // Each theme holds a 96 KB preview, so a DS Lite froze after about 30
+    // themes. A load still running sees the cancel above and frees its own.
+    _settingsController->GetThemeInfoManager().ReleaseThemeInfo(index);
 }
 
 void ThemeAdapter::InitVram(const VramContext& vramContext)
