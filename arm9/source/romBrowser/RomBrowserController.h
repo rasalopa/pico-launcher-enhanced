@@ -79,6 +79,13 @@ public:
         _bigStepJumpPending = false;
         return pending;
     }
+    /// @brief Whether Delete game was picked on a game while "deleteGames" is off.
+    bool ConsumeDeleteTurnedOff()
+    {
+        bool pending = _deleteTurnedOffPending;
+        _deleteTurnedOffPending = false;
+        return pending;
+    }
 
     const SdFolder& GetSdFolder() const override { return *_sdFolder; }
 
@@ -144,6 +151,7 @@ private:
     bool _favoritesFilter = false;
     CompletedFilter _completedFilter = CompletedFilter::All;
     bool _bigStepJumpPending = false;
+    bool _deleteTurnedOffPending = false;
     TCHAR _triggerGameCode[8];
 
     void FormatNowDateTime(TCHAR* buffer, u32 bufferLength) const;

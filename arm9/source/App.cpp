@@ -769,6 +769,9 @@ void App::Update()
             }
         }
 
+        if (_romBrowserController.ConsumeDeleteTurnedOff())
+            _toast->Show("Delete game is off");
+
         switch (Screenshot::TakeResult())
         {
             case Screenshot::Result::Saved:

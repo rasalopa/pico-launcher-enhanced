@@ -19,6 +19,7 @@
 #define KEY_BACKLIGHT_LEVEL          "backlightLevel"
 #define KEY_SAVE_LOCATION            "saveLocation"
 #define KEY_LAUNCH_TRACKING          "launchTracking"
+#define KEY_DELETE_GAMES             "deleteGames"
 #define KEY_EXIT_COMBO               "exitCombo"
 #define KEY_FILE_ASSOCIATIONS        "fileAssociations"
 #define KEY_FILE_ASSOCIATIONS_APPLICATION_PATH  "appPath"
@@ -233,6 +234,7 @@ static std::unique_ptr<u8[]> writeJson(const AppSettings* appSettings, u32& leng
         json[KEY_BACKLIGHT_LEVEL] = appSettings->backlightLevel;
     json[KEY_SAVE_LOCATION] = serializeSaveLocation(appSettings->saveLocation);
     json[KEY_LAUNCH_TRACKING] = appSettings->launchTracking;
+    json[KEY_DELETE_GAMES] = appSettings->deleteGames;
     // written back as it was read, a typo included, and left out when there was none
     if (appSettings->exitCombo.GetString()[0] != 0)
         json[KEY_EXIT_COMBO] = appSettings->exitCombo.GetString();
@@ -300,6 +302,7 @@ static void readJson(AppSettings* appSettings, const JsonDocument& json)
         appSettings->saveLocation = saveLocation;
     }
     appSettings->launchTracking = json[KEY_LAUNCH_TRACKING] | appSettings->launchTracking;
+    appSettings->deleteGames = json[KEY_DELETE_GAMES] | appSettings->deleteGames;
     // read whole, as PicoDex reads it; a text too long to keep goes back as the keys
     // it names, so cutting it can't change them, and is left out when it names none
     const char* exitCombo = json[KEY_EXIT_COMBO] | "";

@@ -2,6 +2,15 @@
 
 ## Enhanced fork
 
+### [Unreleased]
+
+#### Added
+- Delete game can be turned off with `"deleteGames": false` in `settings.json`. The entry stays
+  in the menu, faded, and picking it on a game only shows `Delete game is off`, so games and
+  their saves can only be deleted from a computer. Themes can still be deleted in the theme
+  selector. Going back to v1.12.0 or earlier, or to the official launcher, deletes `deleteGames`
+  from `settings.json` the first time it saves. lucasbiavaaa asked for it (#65).
+
 ### [enhanced-v1.12.0]
 
 #### Added

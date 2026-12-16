@@ -320,16 +320,23 @@ void RomBrowserController::ShowStatistics()
 // only games: deleting folders would need recursion, and deleting random
 // support files from the launcher is asking for trouble. The app bar asks the
 // same question to decide whether to dim its delete button, so the button and
-// the action can never disagree about what is deletable.
+// the action can never disagree about what is deletable. With "deleteGames":
+// false in settings.json no game is, for a console lent to someone.
 bool RomBrowserController::CanDeleteSelected() const
 {
-    return GetSelectedGame() != nullptr;
+    return _appSettingsService->GetAppSettings().deleteGames
+        && GetSelectedGame() != nullptr;
 }
 
 void RomBrowserController::RequestDeleteSelected()
 {
     if (!CanDeleteSelected())
+    {
+        // on a game only the setting says no, and the faded entry can't tell why
+        if (GetSelectedGame() != nullptr)
+            _deleteTurnedOffPending = true;
         return;
+    }
     int selectedItem = _romBrowserViewModel->GetSelectedItem();
     const auto& item = _romBrowserViewModel->GetFileInfoManager().GetItem(selectedItem);
 

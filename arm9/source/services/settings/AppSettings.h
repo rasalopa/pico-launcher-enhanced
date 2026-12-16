@@ -20,6 +20,9 @@ public:
     ///        play time, last played). Off, nothing about launches is
     ///        written; favorites and completed marks keep working.
     bool launchTracking = true;
+    /// @brief Off, Delete game is faded in the menu and does nothing, so games
+    ///        and their saves can only be deleted from a computer.
+    bool deleteGames = true;
     static constexpr u32 EXIT_COMBO_MAX_LENGTH = 64;
     /// @brief The in-game exit combo as settings.json has it, kept to write it back
     ///        unchanged when it fits, and its keys for Pico Loader Enhanced: 0 when it
