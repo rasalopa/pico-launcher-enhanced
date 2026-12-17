@@ -42,6 +42,10 @@ struct GameDataEntry
     bool favorite = false;
     /// @brief Marked as finished by the user (long-press X in the browser).
     bool completed = false;
+    /// @brief False leaves the game out of the play statistics: its launches and
+    ///        play time are not recorded, and it is left out of the statistics
+    ///        panel, recently played and the star. Only set by hand or by PicoDex.
+    bool countStats = true;
     /// @brief The save slot the game was started on last time, which the save
     ///        picker opens on (see RomBrowserController::LaunchFile).
     ///        0 is the regular .sav, 1 to IGameDataService::kMaxSaveSlot use

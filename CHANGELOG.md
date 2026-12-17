@@ -10,6 +10,13 @@
   their saves can only be deleted from a computer. Themes can still be deleted in the theme
   selector. Going back to v1.12.0 or earlier, or to the official launcher, deletes `deleteGames`
   from `settings.json` the first time it saves. lucasbiavaaa asked for it (#65).
+- A game can be left out of the play statistics with `"countStats": false` in its entry in
+  `gamedata.json`, for tools like `mass-storage.nds`. Its launches and play time are not
+  recorded, and it is left out of the statistics panel, recently played, the play time of the
+  favorites panel and the star of the most launched game, figures from before included. Its
+  favorite and completed marks still count. PicoDex 0.13.0 and earlier, and going back to
+  v1.12.0 or earlier, drop the key the first time they save `gamedata.json`. Smealm proposed it
+  (#55).
 
 ### [enhanced-v1.12.0]
 

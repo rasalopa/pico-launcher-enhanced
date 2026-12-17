@@ -186,7 +186,7 @@ void RomBrowserTopScreenView::RefreshMostPlayed(u32 gameDataVersion)
     for (u32 i = 0; i < count; i++)
     {
         const GameDataEntry& entry = _gameDataService->GetEntryByIndex(i);
-        if (entry.launchCount == 0)
+        if (entry.launchCount == 0 || !entry.countStats)
             continue;
         if (!best || LaunchedMoreThan(entry, *best))
             best = &entry;

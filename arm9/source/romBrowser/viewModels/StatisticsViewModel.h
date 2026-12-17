@@ -31,7 +31,8 @@ public:
                 _favoriteCount++;
             if (entry.completed)
                 _completedCount++;
-            if (entry.launchCount == 0)
+            // the marks above still count for a game left out of the statistics
+            if (entry.launchCount == 0 || !entry.countStats)
                 continue;
             _playedCount++;
             _totalPlaySeconds += entry.playSeconds;

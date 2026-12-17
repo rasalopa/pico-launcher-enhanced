@@ -248,6 +248,7 @@ namespace GameDataJson
         }
 
         void True() { Text("true", 4); }
+        void False() { Text("false", 5); }
 
         bool Failed() const { return _failed; }
 

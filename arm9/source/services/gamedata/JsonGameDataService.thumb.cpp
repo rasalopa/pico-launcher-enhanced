@@ -19,6 +19,7 @@
 #define KEY_GAME_CODE         "gameCode"
 #define KEY_FAVORITE          "favorite"
 #define KEY_COMPLETED         "completed"
+#define KEY_COUNT_STATS       "countStats"
 #define KEY_LAUNCH_COUNT      "launchCount"
 #define KEY_PLAY_MINUTES      "playMinutes"
 #define KEY_PLAY_SECONDS      "playSeconds"
@@ -35,7 +36,7 @@
 // The load hands ArduinoJson one game at a time (see GameDataJson.h). Strings
 // are linked, not copied, so a game costs a slot for each member: its own, those
 // of its "saves", and the two of each save.
-#define GAME_JSON_SIZE (JSON_OBJECT_SIZE(11) + JSON_OBJECT_SIZE(IGameDataService::kMaxSaveSlot + 1) + \
+#define GAME_JSON_SIZE (JSON_OBJECT_SIZE(12) +JSON_OBJECT_SIZE(IGameDataService::kMaxSaveSlot + 1) + \
     (IGameDataService::kMaxSaveSlot + 1) * JSON_OBJECT_SIZE(2))
 // free entries kept for games first marked or launched in this session
 #define ENTRY_HEADROOM            16
@@ -533,15 +534,21 @@ void JsonGameDataService::SaveAsync(TaskQueueBase* ioTaskQueue)
                 hasSaveInfo |= !isEmpty(save);
         }
         // entries reset back to all-default state are pruned on write
-        if (!entry.favorite && !entry.completed && entry.launchCount == 0 && entry.playMinutes == 0 &&
-            entry.playSeconds == 0 && entry.saveSlot == 0 && entry.gameLanguage == PLOAD_GAME_LANGUAGE_AUTO &&
-            !hasSaveInfo)
+        if (!entry.favorite && !entry.completed && entry.countStats && entry.launchCount == 0 &&
+            entry.playMinutes == 0 && entry.playSeconds == 0 && entry.saveSlot == 0 &&
+            entry.gameLanguage == PLOAD_GAME_LANGUAGE_AUTO && !hasSaveInfo)
             continue;
         writer.Key(entry.fileName.GetString());
         writer.BeginObject();
         string(KEY_GAME_CODE, entry.gameCode.GetString());
         flag(KEY_FAVORITE, entry.favorite);
         flag(KEY_COMPLETED, entry.completed);
+        // only written when off, so a file without it counts every game
+        if (!entry.countStats)
+        {
+            writer.Key(KEY_COUNT_STATS);
+            writer.False();
+        }
         number(KEY_LAUNCH_COUNT, entry.launchCount);
         number(KEY_PLAY_MINUTES, entry.playMinutes);
         number(KEY_PLAY_SECONDS, entry.playSeconds);
@@ -781,6 +788,7 @@ void JsonGameDataService::Load()
             return !isStorableFileName(fileName);
         entry->favorite = game[KEY_FAVORITE] | false;
         entry->completed = game[KEY_COMPLETED] | false;
+        entry->countStats = game[KEY_COUNT_STATS] | true;
         entry->launchCount = game[KEY_LAUNCH_COUNT] | 0u;
         entry->playMinutes = game[KEY_PLAY_MINUTES] | 0u;
         entry->playSeconds = game[KEY_PLAY_SECONDS] | 0u;

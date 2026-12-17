@@ -43,7 +43,7 @@ public:
             if (entry.path.GetString()[0] == 0)
                 continue;
             bool matches = kind == GameListKind::Recents
-                ? entry.lastPlayed.GetString()[0] != 0
+                ? entry.lastPlayed.GetString()[0] != 0 && entry.countStats
                 : entry.favorite;
             if (matches)
                 indices[matchCount++] = i;

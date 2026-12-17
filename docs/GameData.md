@@ -47,6 +47,7 @@ Each key in `games` is a file name (not a path). All keys inside an entry are op
 | `gameCode` | string | non-empty | Internal game code from the NDS/GBA header, stored as information only: it is never used to identify an entry. Written when it is printable ASCII and not the `####` toolchain placeholder (homebrew ROMs often carry garbage or the placeholder there). |
 | `favorite` | bool | `true` | Marked as favorite. Absent means not a favorite; `false` is never written. |
 | `completed` | bool | `true` | Marked as completed (finished). Absent means not completed; `false` is never written. |
+| `countStats` | bool | `false` | `false` leaves the game out of the play statistics: its launches add no launch count, play time or last played date, as with `launchTracking` off, and it is left out of the statistics panel, the recently played panel, the play time of the favorites panel and the star of the most launched game, figures recorded before included. Its favorite and completed marks still count. Absent means `true`; the launcher sets it only by keeping what it read. |
 | `launchCount` | number | > 0 | How many times the game was launched. |
 | `playSeconds` | number | > 0 | Play time in seconds, measured while the game runs (see below). |
 | `playMinutes` | number | > 0 | Play time in minutes from older versions, which timed a session until the next launcher boot. Kept as it was, but no longer added to or shown. |
@@ -58,7 +59,7 @@ Each key in `games` is a file name (not a path). All keys inside an entry are op
 
 Dates are written only for games with extra saves or with `saves` already, and not while `launchTracking` is `false`; dates written before stay. While none of a game's saves has a date, as in files from v1.11.0 and earlier, the first launch that writes one also gives the save named by `saveSlot` the entry's `lastPlayed`. If the game was started with `launchTracking` off in between, that date can belong to another save. Starting a game on + New save or New save drops what was stored for that slot, which belonged to a deleted save, also with `launchTracking` off.
 
-An entry whose `favorite` and `completed` are both false, whose `launchCount`, `playSeconds` and `playMinutes` are all 0 and that has no `saveSlot`, no `gameLanguage` and no `saves` is pruned on the next write. Deleting a game through the launcher also removes its entry.
+An entry whose `favorite` and `completed` are both false, that has no `countStats`, whose `launchCount`, `playSeconds` and `playMinutes` are all 0 and that has no `saveSlot`, no `gameLanguage` and no `saves` is pruned on the next write. Deleting a game through the launcher also removes its entry.
 
 ## Session keys (root level)
 While a play session is open, the root object holds:

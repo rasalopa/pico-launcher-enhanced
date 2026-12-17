@@ -44,7 +44,8 @@ void RecentListItemView::SetEntry(const GameDataEntry* entry, int index)
     char subtitle[16];
     if (_viewModel->GetKind() == GameListKind::Favorites)
     {
-        FormatPlayTime(subtitle, sizeof(subtitle), entry->playSeconds);
+        // a game left out of the statistics shows no play time
+        FormatPlayTime(subtitle, sizeof(subtitle), entry->countStats ? entry->playSeconds : 0);
     }
     else
     {

@@ -73,6 +73,8 @@ Play time is measured by the game itself, and only with the optional Pico Loader
 
 If you would rather the launcher kept no record of your launches, set `"launchTracking": false` in `settings.json` (see [Usage.md](/docs/Usage.md#settings)). Launching a game then writes nothing to the game data: no launch count, no play time, no last played date. What is still written is which save a game with extra saves was started on, when it changes, so the save sheet opens on it next time, and a new save clears the name and date a deleted save left in its slot. (The launcher still remembers the last game you launched, as it always did, so it can highlight it on the next boot.) The recently played list, the statistics panel and the star of the most launched game keep showing what was recorded before, and favorites and completed marks keep working.
 
+To leave out a single game, like `mass-storage.nds`, give its entry `"countStats": false` in `gamedata.json` (see [GameData.md](/docs/GameData.md)). Its launches are not recorded either, and it drops out of the recently played list, the statistics panel, the play time of the favorites panel and the star, with what was recorded before.
+
 ## Recently played
 **Recently played** in the menu opens a list of up to 20 recently played games, most recent first, each with the date and time it was last played. Tap an entry (or highlight it and press A) to jump to that game's folder with the game preselected. Press B to close the panel.
 

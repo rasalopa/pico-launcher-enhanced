@@ -896,7 +896,10 @@ bool RomBrowserController::IsDsiOnlyCheckNeeded() const
 
 void RomBrowserController::BeginLaunch()
 {
-    bool launchTracking = _appSettingsService->GetAppSettings().launchTracking;
+    // a game left out of the statistics starts as if launch tracking were off
+    const auto* countedEntry = _gameDataService->GetEntry(_triggerFileInfo.GetFileName());
+    bool launchTracking = _appSettingsService->GetAppSettings().launchTracking &&
+        (!countedEntry || countedEntry->countStats);
     char lastPlayed[20];
     if (launchTracking)
         FormatNowDateTime(lastPlayed, sizeof(lastPlayed));
@@ -938,7 +941,7 @@ void RomBrowserController::BeginLaunch()
         _gameDataService->RecordLaunch(_triggerFileInfo.GetFileName(), gameCode, fullPath, lastPlayed);
         gameDataChanged = true;
     }
-    pload_setCountPlayTime(_appSettingsService->GetAppSettings().launchTracking);
+    pload_setCountPlayTime(launchTracking);
     pload_setExitComboKeys(_appSettingsService->GetAppSettings().exitComboKeys);
     if (gameDataChanged)
         _gameDataService->SaveAsync(_ioTaskQueue);
