@@ -64,7 +64,7 @@ void Label2DView::Draw(GraphicsContext& graphicsContext)
 
 void Label2DView::VBlank()
 {
-    if (_tileBufferUpdated && _vramAddress)
+    if (_tileBufferUpdated && !_rendering && _vramAddress)
     {
         memcpy((void*)_vramAddress, _tileBuffer.get(), _tileBufferSize);
         _tileBufferUpdated = false;
