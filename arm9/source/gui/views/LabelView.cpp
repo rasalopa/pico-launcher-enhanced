@@ -48,6 +48,7 @@ void LabelView::Update()
     {
         RestartMarquee();
         UpdateTileBuffer();
+        _renderedMarqueeOffset = _marqueeOffset;
         _ellipsisStyleChanged = false;
     }
     else if (_ellipsisStyle == EllipsisStyle::Marquee)
@@ -159,13 +160,18 @@ QueueTask<void> LabelView::SetTextAsync(TaskQueueBase* taskQueue, const char16_t
 void LabelView::RestartMarquee()
 {
     _marqueeOffset = 0;
+    _renderedMarqueeOffset = -1;
     _marqueeCounter = MARQUEE_START_FRAMES;
     _marqueeState = MarqueeState::StartWait;
 }
 
 void LabelView::UpdateMarquee()
 {
-    UpdateTileBuffer();
+    if (_marqueeOffset != _renderedMarqueeOffset)
+    {
+        UpdateTileBuffer();
+        _renderedMarqueeOffset = _marqueeOffset;
+    }
     if (_newStringWidth <= _width)
     {
         _marqueeOffset = 0;

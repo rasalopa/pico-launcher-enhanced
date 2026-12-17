@@ -100,6 +100,7 @@ private:
 
     MarqueeState _marqueeState = MarqueeState::StartWait;
     int _marqueeOffset = 0;
+    int _renderedMarqueeOffset = -1;
     int _marqueeCounter = 0;
     bool _ellipsisStyleChanged = false;
 
