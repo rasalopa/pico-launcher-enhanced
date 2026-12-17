@@ -113,6 +113,10 @@ void RomBrowserTopScreenView::Update()
 
             bool fileNameAsTitle = true;
             const char16_t* gameTitle = info ? info->GetGameTitle() : nullptr;
+            // a game without a title of its own gets one from its file name; the
+            // file name line under it keeps the whole name
+            if (!gameTitle || gameTitle[0] == 0)
+                gameTitle = _gameTitleBuffer.Make(item);
             if (gameTitle && gameTitle[0] != 0)
             {
                 _fileInfoView->SetGameTitleAsync(_viewModel->GetBgTaskQueue(), gameTitle);

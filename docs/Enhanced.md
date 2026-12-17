@@ -21,6 +21,9 @@ The app bar has three buttons: back, the menu (three dots) and display settings.
 
 The small button at the right of the menu's title opens the **about** sheet: Pico Launcher by the LNH team on one side, Enhanced by rasalopa on the other, then the version with the commit it was built from and the repository the build came from, and a cheat sheet of the controls that have no button of their own, three at a time; up and down scroll it. A build made from another repository names that repository there, so you can always tell where a build came from.
 
+## Game titles
+A game without a title of its own, like a GBA game or a file opened with an emulator, is shown by its file name without the extension and without the tags at the end of a No-Intro or GoodTools name: `Metroid Fusion (USA) (Rev 1).gba` shows `Metroid Fusion`. An English article (The, A or An) written after the name goes back in front, so `Legend of Zelda, The (USA).gb` shows `The Legend of Zelda`, and a subtitle after a dash with a space on each side goes to the second line, as in a DS banner: The Minish Cap under The Legend of Zelda. A name that starts with a number before that dash, like the release numbers of numbered sets, stays on one line. Every group in brackets at the end counts as a tag, so `Mario (Classic).gba` shows `Mario`; the line under the title on the top screen still has the whole file name. A DS game with a banner shows its banner title, and folders and other files keep their full name.
+
 ## Jumping by initial
 In a folder with hundreds of games, paging through the list a screen at a time takes a
 while. L and R now jump to where the previous or next initial starts, so crossing a large

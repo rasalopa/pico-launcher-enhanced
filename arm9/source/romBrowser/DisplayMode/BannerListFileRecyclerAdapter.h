@@ -1,6 +1,7 @@
 #pragma once
 #include "../FileRecyclerAdapter.h"
 #include "../views/BannerListItemView.h"
+#include "../GameTitle.h"
 
 class TaskQueueBase;
 class IRomBrowserViewFactory;
@@ -26,6 +27,8 @@ private:
     const IRomBrowserViewFactory* _romBrowserViewFactory;
     BannerListItemView::VramToken _bannerListItemViewGraphics;
     VBlankTextureLoader* _vblankTextureLoader;
+    // the io thread binds one row at a time, so one buffer serves them all
+    mutable GameTitleBuffer _gameTitleBuffer;
 
     void BindView(SharedPtr<View> view, int index,
         const InternalFileInfo* internalFileInfo) const override;

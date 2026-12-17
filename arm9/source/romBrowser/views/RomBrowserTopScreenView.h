@@ -7,6 +7,7 @@
 #include "gui/views/LabelView.h"
 #include "../FileType/FileIcon.h"
 #include "../DisplayMode/RomBrowserDisplayMode.h"
+#include "../GameTitle.h"
 
 class RomBrowserViewModel;
 class IRomBrowserViewFactory;
@@ -64,6 +65,7 @@ private:
     bool _mostPlayedKnown = false;
     int _lastGameDataItem = -1;
     u32 _lastGameDataVersion = 0;
+    GameTitleBuffer _gameTitleBuffer;
     const MaterialColorScheme* _materialColorScheme;
 
     RomBrowserTopScreenView(SharedPtr<RomBrowserViewModel> viewModel,

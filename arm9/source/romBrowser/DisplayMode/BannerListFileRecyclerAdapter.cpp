@@ -30,14 +30,14 @@ void BannerListFileRecyclerAdapter::BindView(SharedPtr<View> view, int index,
     auto listItemView = static_cast<BannerListItemView*>(view.GetPointer());
     const auto& fileInfo = _fileInfoManager->GetItem(index);
     bool fileNameAsTitle = true;
-    if (internalFileInfo)
+    const char16_t* gameTitle = internalFileInfo ? internalFileInfo->GetGameTitle() : nullptr;
+    // a game without a title of its own gets one from its file name
+    if (!gameTitle || gameTitle[0] == 0)
+        gameTitle = _gameTitleBuffer.Make(fileInfo);
+    if (gameTitle && gameTitle[0] != 0)
     {
-        const char16_t* gameTitle = internalFileInfo->GetGameTitle();
-        if (gameTitle && gameTitle[0] != 0)
-        {
-            listItemView->SetGameTitle(gameTitle);
-            fileNameAsTitle = false;
-        }
+        listItemView->SetGameTitle(gameTitle);
+        fileNameAsTitle = false;
     }
     listItemView->SetFileName(fileInfo.GetFileName(), fileNameAsTitle);
     auto icon = internalFileInfo ? internalFileInfo->CreateGameIcon() : nullptr;
