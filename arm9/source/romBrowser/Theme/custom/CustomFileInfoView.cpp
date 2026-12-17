@@ -16,6 +16,9 @@ CustomFileInfoView::CustomFileInfoView(const CustomThemeInfo* customThemeInfo, c
         customThemeInfo->topFileNameTextInfo.GetWidth(), 16, 256, fontRepository->GetFont(FontType::Medium7_5)))
     , _customThemeInfo(customThemeInfo)
 {
+    _firstLine->SetEllipsisStyle(LabelView::EllipsisStyle::Marquee);
+    _secondLine->SetEllipsisStyle(LabelView::EllipsisStyle::Marquee);
+    _thirdLine->SetEllipsisStyle(LabelView::EllipsisStyle::Marquee);
     AddChildTail(_firstLine.GetPointer());
     AddChildTail(_secondLine.GetPointer());
     AddChildTail(_thirdLine.GetPointer());

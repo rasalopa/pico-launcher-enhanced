@@ -24,6 +24,8 @@
   `Legend of Zelda, The (USA).gb` shows `The Legend of Zelda`. A subtitle after a dash goes to
   the second line, as in a DS banner. The top screen still shows the whole file name under the
   title. Smealm proposed it (#59).
+- A title line that does not fit on the top screen scrolls, like the file name under it, where
+  it used to be cut off. Smealm proposed it (#58).
 
 ### [enhanced-v1.12.0]
 

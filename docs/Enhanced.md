@@ -24,6 +24,8 @@ The small button at the right of the menu's title opens the **about** sheet: Pic
 ## Game titles
 A game without a title of its own, like a GBA game or a file opened with an emulator, is shown by its file name without the extension and without the tags at the end of a No-Intro or GoodTools name: `Metroid Fusion (USA) (Rev 1).gba` shows `Metroid Fusion`. An English article (The, A or An) written after the name goes back in front, so `Legend of Zelda, The (USA).gb` shows `The Legend of Zelda`, and a subtitle after a dash with a space on each side goes to the second line, as in a DS banner: The Minish Cap under The Legend of Zelda. A name that starts with a number before that dash, like the release numbers of numbered sets, stays on one line. Every group in brackets at the end counts as a tag, so `Mario (Classic).gba` shows `Mario`; the line under the title on the top screen still has the whole file name. A DS game with a banner shows its banner title, and folders and other files keep their full name.
 
+On the top screen, a title line that does not fit scrolls, like the file name under it. A folder or another file named by its file name is cut with an ellipsis instead, since the line under it already scrolls the whole name.
+
 ## Jumping by initial
 In a folder with hundreds of games, paging through the list a screen at a time takes a
 while. L and R now jump to where the previous or next initial starts, so crossing a large
