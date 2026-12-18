@@ -27,6 +27,15 @@
 - A title line that does not fit on the top screen scrolls, like the file name under it, where
   it used to be cut off. Smealm proposed it (#58).
 
+#### Fixed
+- Large collections: a `gamedata.json` over 96 KB (550 to 1000 games, depending on their keys)
+  failed to load, and with 2000 games saving froze a DS Lite for 16 seconds. The file is now read
+  one game at a time, and 3000 games load in about 2 seconds and save in under one.
+- The theme selector froze a DS Lite after scrolling past about 30 themes, because each preview
+  stayed in memory. A preview is now freed when its row leaves the list. randomuser-06 reported
+  it (#66).
+- A label whose text changed could show the old and the new text mixed for a frame.
+
 ### [enhanced-v1.12.0]
 
 #### Added

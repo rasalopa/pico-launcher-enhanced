@@ -127,4 +127,8 @@ Years in `lastPlayed` are written as `20YY`.
   everything.)
 - Duplicate `gameCode` values are fine: entries are never merged by code. Entry keys (file names)
   must be unique, which JSON already guarantees.
-- The launcher parses the file with a memory budget of 96 KB, which holds about 550 entries with every key set, whatever the length of the names. A file with more than fit fails to load. That count leaves out `saves`: a game with all ten saves named and dated takes the room of about three entries.
+- The launcher reads the file one game at a time, so the only limit on its size is the DS's
+  memory. Each game takes about 575 bytes once loaded, and with 3000 games about 750 KB are still
+  free. On a DS Lite 3000 games load in about 2 seconds and save in under one. If the games do not
+  fit, the launcher starts without them and does not save over the file, as with a file it cannot
+  parse.
