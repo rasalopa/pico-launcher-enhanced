@@ -10,7 +10,7 @@ A feature fork of [Pico Launcher](https://github.com/LNH-team/pico-launcher) by 
 ![The menu, with Mario Kart DS and its star, heart and check on the top screen: recently played, favorites, statistics, delete game, a new save for that game and the two filters](docs/images/enhanced/Menu.png)
 ![The about sheet: Pico Launcher by the LNH team, Enhanced by rasalopa, where the build came from, and a cheat sheet of the controls](docs/images/enhanced/About.png)
 
-*Taken on the console with the launcher's own screenshot key (hold START).*
+*Taken on the console with the launcher's own screenshot key (hold START), with the theme [Basic Gray](https://themes.flashcarts.net/pico/Basic%20Gray) by jayx3m.*
 
 ## Features
 
